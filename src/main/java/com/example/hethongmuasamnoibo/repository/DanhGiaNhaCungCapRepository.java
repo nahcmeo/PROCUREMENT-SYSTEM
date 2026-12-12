@@ -11,4 +11,6 @@ public interface DanhGiaNhaCungCapRepository extends JpaRepository<DanhGiaNhaCun
     List<DanhGiaNhaCungCap> findByNhaCungCap_MaNhaCungCap(Long maNhaCungCap);
     List<DanhGiaNhaCungCap> findByNhaCungCap_MaNhaCungCapOrderByNgayDanhGiaDesc(Long maNhaCungCap);
     boolean existsByNhaCungCap_MaNhaCungCap(Long maNhaCungCap);
+    boolean existsByMaDonHang(Long maDonHang);
+    List<DanhGiaNhaCungCap> findByMaDonHangIsNotNull();
 }

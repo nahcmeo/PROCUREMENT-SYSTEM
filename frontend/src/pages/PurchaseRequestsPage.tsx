@@ -19,12 +19,18 @@ import {
   Info,
   AlertTriangle,
   ArrowLeft,
-  Lock,
-  ChevronDown
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import api from '../services/api';
 import { SanPham, YeuCauMuaSam } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
+import { 
+  calculateKpiStats, 
+  matchesKpiGroup, 
+  KPI_CARD_DEFINITIONS, 
+  KpiGroupId 
+} from '../utils/purchaseRequestKpi';
 
 interface PRLineItem {
   id: string;
@@ -48,25 +54,22 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
   const [viewMode, setViewMode] = useState<'list' | 'create' | 'edit' | 'detail'>('list');
 
   // Master data
-  const [requests, setRequests] = useState<any[]>([]);
+  const [requests, setRequests] = useState<YeuCauMuaSam[]>([]);
   const [products, setProducts] = useState<SanPham[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [stats, setStats] = useState({
-    totalCount: 6,
-    pendingCount: 2,
-    pendingAmount: 60600000,
-    approvedCount: 2,
-    approvedAmount: 102000000,
-    processingCount: 1,
-    processingAmount: 8400000
-  });
+  const [loadError, setLoadError] = useState<boolean>(false);
 
   // Filter & Search in List
   const [search, setSearch] = useState('');
+  const [selectedKpiCard, setSelectedKpiCard] = useState<KpiGroupId>('ALL');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [creatorFilter, setCreatorFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
+  const [sortField, setSortField] = useState<'ngayTao' | 'tongTienDuKien'>('ngayTao');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [rejectionDetails, setRejectionDetails] = useState<Record<number, { reason: string; rejectedBy: string }>>({});
 
   // Active items for Detail & Edit & Delete
   const [selectedPR, setSelectedPR] = useState<any | null>(null);
@@ -93,6 +96,16 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }, 4000);
     return () => clearTimeout(timer);
   }, [banner]);
+
+  // Đóng modal xóa bằng phím Escape
+  useEffect(() => {
+    if (!deletingPR) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDeletingPR(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deletingPR]);
 
   // Synchronize breadcrumbs with parent TopBar:
   // Theo mục A2: Ẩn breadcrumb ở trang danh sách (viewMode === 'list')
@@ -147,83 +160,206 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return `${date}, ${time}`;
   };
 
+  // Kiểm tra vai trò: chỉ là nhân viên đề nghị (không kiêm duyệt/mua/admin)
+  const isOnlyRequester = useMemo(() => {
+    const roles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
+    return roles.includes('NHAN_VIEN_YEU_CAU') && 
+      !roles.some(r => ['TRUONG_PHONG', 'GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
+  }, [currentUser]);
+
+  // Kiểm tra vai trò: Trưởng phòng (chỉ xem yêu cầu thuộc phòng ban của mình)
+  const isOnlyDepartmentManager = useMemo(() => {
+    const roles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
+    return roles.includes('TRUONG_PHONG') &&
+      !roles.some(r => ['GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
+  }, [currentUser]);
+
   // Load Data from Backend
   const loadData = () => {
     setLoading(true);
-    const isOnlyRequester = currentUser?.vaiTros?.some(v => v.maVaiTro === 'NHAN_VIEN_YEU_CAU') &&
-      !currentUser?.vaiTros?.some(v => v.maVaiTro === 'NHAN_VIEN_MUA_HANG' || v.maVaiTro === 'ADMIN');
+    setLoadError(false);
 
-    const prParams = isOnlyRequester && currentUser?.maNguoiDung 
-      ? { params: { maNguoiDung: currentUser.maNguoiDung } } 
-      : undefined;
+    const prParams: { params: Record<string, string | number> } | undefined =
+      isOnlyRequester && currentUser?.maNguoiDung
+        ? { params: { maNguoiDung: currentUser.maNguoiDung } }
+        : isOnlyDepartmentManager && currentUser?.phongBan
+        ? { params: { phongBan: currentUser.phongBan } }
+        : undefined;
 
     Promise.all([
-      api.get('/yeu-cau-mua-sam', prParams).then(r => r.data).catch(() => []),
-      api.get('/yeu-cau-mua-sam/stats').then(r => r.data).catch(() => null),
+      api.get('/yeu-cau-mua-sam', prParams).then(r => r.data),
       api.get('/san-pham').then(r => r.data).catch(() => [])
-    ]).then(([prData, statsData, prodData]) => {
-      if (prData && Array.isArray(prData) && prData.length > 0) {
-        setRequests(prData);
-      } else {
-        // Sample seed if DB is pristine
-        setRequests([
-          { maYeuCau: 1, tieuDe: 'Laptop và màn hình văn phòng', tongTienDuKien: 45600000, trangThai: 'CHO_DUYET', ngayTao: '2026-11-05T09:00:00', nguoiYeuCau: { hoVaTen: 'Phùng Bảo Trường' } },
-          { maYeuCau: 2, tieuDe: 'Ghế làm việc văn phòng', tongTienDuKien: 15000000, trangThai: 'CHO_DUYET', ngayTao: '2026-11-03T14:30:00', nguoiYeuCau: { hoVaTen: 'Phùng Bảo Trường' } },
-          { maYeuCau: 3, tieuDe: 'Trang bị 05 laptop văn phòng', tongTienDuKien: 90000000, trangThai: 'DA_DUYET', ngayTao: '2026-10-30T10:15:00', nguoiYeuCau: { hoVaTen: 'Phùng Bảo Trường' } },
-          { maYeuCau: 4, tieuDe: 'Văn phòng phẩm quý IV', tongTienDuKien: 8400000, trangThai: 'CHO_BAO_GIA', ngayTao: '2026-10-29T11:00:00', nguoiYeuCau: { hoVaTen: 'Phùng Bảo Trường' } },
-          { maYeuCau: 5, tieuDe: 'Máy in đa năng phòng kế toán', tongTienDuKien: 12000000, trangThai: 'DA_DUYET', ngayTao: '2026-10-28T16:20:00', nguoiYeuCau: { hoVaTen: 'Phùng Bảo Trường' } },
-          { maYeuCau: 6, tieuDe: 'Thiết bị hội nghị trực tuyến', tongTienDuKien: 24000000, trangThai: 'TU_CHOI', ngayTao: '2026-10-26T08:45:00', nguoiYeuCau: { hoVaTen: 'Phùng Bảo Trường' } }
-        ]);
-      }
+    ])
+      .then(([prData, prodData]) => {
+        if (prData && Array.isArray(prData)) {
+          setRequests(prData);
+        } else {
+          setRequests([]);
+        }
 
-      if (statsData) setStats(statsData);
-      if (prodData && Array.isArray(prodData) && prodData.length > 0) {
-        setProducts(prodData);
-      } else {
-        // Fallback default products
-        setProducts([
-          { maSanPham: 1, tenSanPham: 'Laptop Dell Latitude 3540', donViTinh: 'Chiếc', danhMuc: { tenDanhMuc: 'Thiết bị công nghệ' } } as any,
-          { maSanPham: 2, tenSanPham: 'Màn hình Dell P2425H 24 inch', donViTinh: 'Chiếc', danhMuc: { tenDanhMuc: 'Thiết bị công nghệ' } } as any,
-          { maSanPham: 3, tenSanPham: 'Máy in Laser đa năng Canon LBP 2900', donViTinh: 'Chiếc', danhMuc: { tenDanhMuc: 'Thiết bị công nghệ' } } as any,
-          { maSanPham: 4, tenSanPham: 'Ghế xoay văn phòng công thái học Ergonomic', donViTinh: 'Chiếc', danhMuc: { tenDanhMuc: 'Nội thất văn phòng' } } as any,
-          { maSanPham: 5, tenSanPham: 'Bàn làm việc nhân viên 1.2m vân gỗ', donViTinh: 'Chiếc', danhMuc: { tenDanhMuc: 'Nội thất văn phòng' } } as any,
-          { maSanPham: 6, tenSanPham: 'Giấy in A4 Double A 70gsm (Ram)', donViTinh: 'Ram', danhMuc: { tenDanhMuc: 'Văn phòng phẩm' } } as any,
-          { maSanPham: 7, tenSanPham: 'Bút bi Thiên Long 0.5mm (Hộp 20 cây)', donViTinh: 'Hộp', danhMuc: { tenDanhMuc: 'Văn phòng phẩm' } } as any,
-          { maSanPham: 8, tenSanPham: 'File còng bật KingJim 7cm A4', donViTinh: 'Chiếc', danhMuc: { tenDanhMuc: 'Văn phòng phẩm' } } as any
-        ]);
-      }
-      setLoading(false);
-    });
+        if (prodData && Array.isArray(prodData) && prodData.length > 0) {
+          setProducts(prodData);
+        } else {
+          setProducts([]);
+        }
+        setLoadError(false);
+      })
+      .catch((err) => {
+        console.error('Lỗi khi tải dữ liệu yêu cầu mua sắm:', err);
+        setLoadError(true);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   };
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentUser]);
+
+  // Tính toán số liệu KPI từ chính danh sách requests:
+  // Đảm bảo: pendingCount + approvedCount + processingCount + rejectedCount === totalCount
+  const calculatedStats = useMemo(() => {
+    return calculateKpiStats(requests);
+  }, [requests]);
+
+  // Danh sách người tạo duy nhất để phục vụ bộ lọc của Quản trị viên
+  const uniqueCreators = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const r of requests) {
+      if (r.nguoiYeuCau?.maNguoiDung) {
+        map.set(r.nguoiYeuCau.maNguoiDung, r.nguoiYeuCau.hoVaTen || `NV${r.nguoiYeuCau.maNguoiDung}`);
+      }
+    }
+    return Array.from(map.entries()).map(([maNguoiDung, hoVaTen]) => ({ maNguoiDung, hoVaTen }));
+  }, [requests]);
+
+  // Tải thông tin lý do và người từ chối cho các yêu cầu bị từ chối
+  useEffect(() => {
+    const rejectedItems = requests.filter(r => r.trangThai === 'TU_CHOI' && r.maYeuCau);
+    rejectedItems.forEach(item => {
+      if (item.maYeuCau && !rejectionDetails[item.maYeuCau]) {
+        api.get(`/yeu-cau-mua-sam/${item.maYeuCau}/nhat-ky`)
+          .then(res => {
+            if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+              const rejectLog = res.data.find((log: any) => log.quyetDinh === 'TU_CHOI') || res.data[0];
+              if (rejectLog && item.maYeuCau) {
+                setRejectionDetails(prev => ({
+                  ...prev,
+                  [item.maYeuCau!]: {
+                    reason: rejectLog.yKienPheDuyet || '',
+                    rejectedBy: rejectLog.nguoiPheDuyet?.hoVaTen || 'Người duyệt'
+                  }
+                }));
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  }, [requests]);
+
+  // Xác định xem đang có bộ lọc hoạt động hay không
+  const hasActiveFilter = Boolean(search.trim()) || 
+    statusFilter !== 'all' || 
+    dateFilter !== 'all' || 
+    creatorFilter !== 'all' || 
+    selectedKpiCard !== 'ALL';
+
+  // Helper xác định bước xử lý hiện tại và bộ phận chịu trách nhiệm
+  const getProcessStepInfo = (pr: YeuCauMuaSam) => {
+    switch (pr.trangThai) {
+      case 'CHO_DUYET':
+        return { step: 'Chờ duyệt', handler: 'Trưởng phòng' };
+      case 'CHO_DUYET_CAP_2':
+        return { step: 'Chờ duyệt', handler: 'Ban Giám Đốc' };
+      case 'DA_DUYET':
+        return { step: 'Đã duyệt', handler: 'Bộ phận Mua sắm' };
+      case 'CHO_BAO_GIA':
+        return { step: 'Đang khảo sát giá (RFQ)', handler: 'Bộ phận Mua sắm' };
+      case 'DA_CHON_NCC':
+        return { step: 'Đã chọn NCC • Chờ lập PO', handler: 'Bộ phận Mua sắm' };
+      case 'DA_HOAN_THANH':
+        return { step: 'Hoàn thành mua sắm', handler: 'Đã lập đơn PO' };
+      case 'TU_CHOI':
+        return { step: 'Từ chối duyệt', handler: 'Người duyệt từ chối' };
+      default:
+        return { step: 'Đang xử lý', handler: 'Hệ thống' };
+    }
+  };
 
   // Filtered requests
   const filteredRequests = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return requests.filter(item => {
+    const result = requests.filter(item => {
       const codeStr = formatCode(item).toLowerCase();
       const titleStr = (item.tieuDe || '').toLowerCase();
       const userStr = (item.nguoiYeuCau?.hoVaTen || '').toLowerCase();
       
       const matchSearch = !q || codeStr.includes(q) || titleStr.includes(q) || userStr.includes(q);
       
+      // Lọc theo nhóm thẻ KPI đang chọn
+      const matchKpi = matchesKpiGroup(item, selectedKpiCard);
+
+      // Lọc theo trạng thái cụ thể từ dropdown
       let matchStatus = true;
-      if (statusFilter === 'CHO_DUYET') matchStatus = item.trangThai === 'CHO_DUYET';
-      else if (statusFilter === 'DA_DUYET') matchStatus = item.trangThai === 'DA_DUYET';
-      else if (statusFilter === 'DANG_MUA') matchStatus = item.trangThai === 'CHO_BAO_GIA' || item.trangThai === 'DANG_MUA';
-      else if (statusFilter === 'TU_CHOI') matchStatus = item.trangThai === 'TU_CHOI';
+      if (statusFilter !== 'all') {
+        if (statusFilter === 'CHO_DUYET') {
+          matchStatus = item.trangThai === 'CHO_DUYET';
+        } else if (statusFilter === 'CHO_DUYET_CAP_2') {
+          matchStatus = item.trangThai === 'CHO_DUYET_CAP_2';
+        } else if (statusFilter === 'DA_DUYET') {
+          matchStatus = item.trangThai === 'DA_DUYET';
+        } else if (statusFilter === 'DANG_MUA') {
+          matchStatus = ['CHO_BAO_GIA', 'DA_CHON_NCC', 'DA_HOAN_THANH', 'DANG_MUA'].includes(item.trangThai);
+        } else if (statusFilter === 'TU_CHOI') {
+          matchStatus = item.trangThai === 'TU_CHOI';
+        } else {
+          matchStatus = item.trangThai === statusFilter;
+        }
+      }
+
+      // Lọc theo người tạo (dành cho Admin / các vai trò quản lý)
+      let matchCreator = true;
+      if (creatorFilter !== 'all') {
+        matchCreator = String(item.nguoiYeuCau?.maNguoiDung) === creatorFilter;
+      }
+
+      // Lọc theo ngày tạo
+      let matchDate = true;
+      if (dateFilter !== 'all' && item.ngayTao) {
+        const itemDate = new Date(item.ngayTao).getTime();
+        const now = Date.now();
+        if (dateFilter === '7days') {
+          matchDate = now - itemDate <= 7 * 24 * 60 * 60 * 1000;
+        } else if (dateFilter === '30days') {
+          matchDate = now - itemDate <= 30 * 24 * 60 * 60 * 1000;
+        }
+      }
       
-      return matchSearch && matchStatus;
+      return matchSearch && matchKpi && matchStatus && matchCreator && matchDate;
     });
-  }, [requests, search, statusFilter]);
+
+    // Sắp xếp
+    result.sort((a, b) => {
+      if (sortField === 'tongTienDuKien') {
+        const amtA = Number(a.tongTienDuKien) || 0;
+        const amtB = Number(b.tongTienDuKien) || 0;
+        return sortOrder === 'asc' ? amtA - amtB : amtB - amtA;
+      } else {
+        const dateA = a.ngayTao ? new Date(a.ngayTao).getTime() : 0;
+        const dateB = b.ngayTao ? new Date(b.ngayTao).getTime() : 0;
+        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+      }
+    });
+
+    return result;
+  }, [requests, search, selectedKpiCard, statusFilter, creatorFilter, dateFilter, sortField, sortOrder]);
 
   // Tự động quay về trang 1 khi thay đổi bộ lọc hoặc số lượng dòng/trang
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter, dateFilter, pageSize]);
+  }, [search, selectedKpiCard, statusFilter, creatorFilter, dateFilter, pageSize]);
 
   // Tính toán dữ liệu phân trang
   const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
@@ -399,6 +535,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
   // Submit Create PR
   const handleSubmitCreate = async () => {
     setFormError(null);
+    if (!formTitle.trim()) {
+      setFormError('Vui lòng nhập tiêu đề / nội dung yêu cầu mua sắm.');
+      return;
+    }
     if (formItems.length === 0) {
       setFormError('Vui lòng thêm ít nhất một dòng sản phẩm.');
       return;
@@ -451,6 +591,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
   const handleSubmitUpdate = async () => {
     if (!editingPR) return;
     setFormError(null);
+    if (!formTitle.trim()) {
+      setFormError('Vui lòng nhập tiêu đề / nội dung yêu cầu mua sắm.');
+      return;
+    }
     if (formItems.length === 0) {
       setFormError('Phiếu yêu cầu mua sắm phải có ít nhất 01 dòng sản phẩm.');
       return;
@@ -563,9 +707,13 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
 
       {/* FLOATING TOAST NOTIFICATION: Tự động ẩn sau 4s, xuất hiện góc trên bên phải */}
       {banner && (
-        <div className="fixed top-5 right-5 z-50 max-w-md w-full pointer-events-auto">
+        <div
+          className="fixed top-5 right-5 z-50 max-w-md w-[calc(100%-2.5rem)] sm:w-full pointer-events-auto"
+          role={banner.type === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
           <div 
-            className={`p-4 rounded-xl flex items-start justify-between gap-3 shadow-xl border bg-white ${
+            className={`p-4 rounded-lg flex items-start justify-between gap-3 shadow-xl border bg-white ${
               banner.type === 'success'
                 ? 'border-emerald-200 text-emerald-800 ring-1 ring-emerald-500/10'
                 : banner.type === 'error'
@@ -589,14 +737,15 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               )}
               <div>
                 <div className="text-sm font-semibold text-slate-900">{banner.title}</div>
-                {banner.desc && <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">{banner.desc}</div>}
+                {banner.desc && <div className="text-xs text-slate-600 mt-0.5 leading-relaxed">{banner.desc}</div>}
               </div>
             </div>
             <button 
               type="button" 
               onClick={() => setBanner(null)}
-              className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer text-slate-400 hover:text-slate-600 transition"
+              className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer text-slate-500 hover:text-slate-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               title="Đóng thông báo"
+              aria-label="Đóng thông báo"
             >
               <X className="w-4 h-4" />
             </button>
@@ -616,8 +765,38 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </h1>
           </div>
 
-          {/* CARD: SẢN PHẨM YÊU CẦU (Bỏ mục thông tin yêu cầu, tự ghi tay sản phẩm) */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+          {/* CARD 1: THÔNG TIN YÊU CẦU */}
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h2 className="text-base font-semibold text-slate-900">Thông tin yêu cầu</h2>
+            </div>
+            <div className="p-6">
+              <label
+                htmlFor="pr-create-title"
+                className="block text-sm font-medium text-slate-700 mb-2"
+              >
+                Tiêu đề / Nội dung yêu cầu <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="pr-create-title"
+                type="text"
+                value={formTitle}
+                onChange={(e) => {
+                  setFormTitle(e.target.value);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="Ví dụ: Mua sắm 05 laptop và màn hình cho nhân sự mới phòng CNTT"
+                className={`w-full h-10 px-3.5 bg-white rounded-lg border ${
+                  Boolean(formError) && !formTitle.trim()
+                    ? 'border-rose-500 focus:border-[#4F46E5]'
+                    : 'border-slate-200 focus:border-[#4F46E5]'
+                } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-400`}
+              />
+            </div>
+          </div>
+
+          {/* CARD 2: SẢN PHẨM YÊU CẦU */}
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 flex items-center justify-between border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Sản phẩm yêu cầu</h2>
               <span className="text-xs font-medium text-slate-500">
@@ -639,11 +818,12 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {formItems.map((item) => {
+                  {formItems.map((item, idx) => {
                     const rowTotal = item.soLuong * item.donGiaDuKien;
-                    const isQtyInvalid = item.soLuong <= 0;
-                    const isPriceInvalid = item.donGiaDuKien <= 0;
-                    const isNameEmpty = !item.tenSanPham.trim();
+                    const isQtyInvalid = Boolean(formError) && item.soLuong <= 0;
+                    const isPriceInvalid = Boolean(formError) && item.donGiaDuKien <= 0;
+                    const isNameEmpty = Boolean(formError) && !item.tenSanPham.trim();
+                    const canRemoveLine = formItems.length > 1;
 
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/50">
@@ -654,10 +834,11 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             list="pr-catalog-products-list"
                             value={item.tenSanPham}
                             onChange={(e) => handleUpdateName(item.id, e.target.value)}
-                            placeholder="Nhập tên sản phẩm (gợi ý danh mục hoặc gõ tự do...)"
+                            placeholder="Nhập tên sản phẩm"
+                            aria-label={`Tên sản phẩm dòng ${idx + 1}`}
                             className={`w-full h-10 px-3 bg-white rounded-lg border ${
-                              isNameEmpty && formError ? 'border-rose-400 focus:border-[#4F46E5]' : 'border-slate-200 focus:border-[#4F46E5]'
-                            } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-400`}
+                              isNameEmpty ? 'border-rose-500 focus:border-[#4F46E5]' : 'border-slate-200 focus:border-[#4F46E5]'
+                            } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-500`}
                           />
                         </td>
 
@@ -668,7 +849,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             value={item.donViTinh}
                             onChange={(e) => handleUpdateUnit(item.id, e.target.value)}
                             placeholder="Chiếc"
-                            className="w-full h-10 px-3 bg-white rounded-lg border border-slate-200 focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-400"
+                            aria-label={`Đơn vị tính dòng ${idx + 1}`}
+                            className="w-full h-10 px-3 bg-white rounded-lg border border-slate-200 focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-500"
                           />
                         </td>
 
@@ -679,7 +861,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             min="1"
                             value={item.soLuong}
                             onChange={(e) => handleUpdateQty(item.id, parseInt(e.target.value) || 0)}
-                            className={`w-full h-10 px-3 text-right bg-white rounded-lg border ${
+                            aria-label={`Số lượng dòng ${idx + 1}`}
+                            className={`w-full h-10 px-3 text-right tabular-nums bg-white rounded-lg border ${
                               isQtyInvalid ? 'border-rose-500 text-rose-600' : 'border-slate-200 focus:border-[#4F46E5]'
                             } text-slate-900 text-sm`}
                           />
@@ -693,14 +876,15 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             step="10000"
                             value={item.donGiaDuKien}
                             onChange={(e) => handleUpdatePrice(item.id, parseInt(e.target.value) || 0)}
-                            className={`w-full h-10 px-3 text-right bg-white rounded-lg border ${
+                            aria-label={`Đơn giá dự kiến dòng ${idx + 1}`}
+                            className={`w-full h-10 px-3 text-right tabular-nums bg-white rounded-lg border ${
                               isPriceInvalid ? 'border-rose-500 text-rose-600' : 'border-slate-200 focus:border-[#4F46E5]'
                             } text-slate-900 text-sm`}
                           />
                         </td>
 
                         {/* Cột 5: Thành tiền */}
-                        <td className="px-4 py-4 text-right text-slate-900 text-sm font-semibold">
+                        <td className="px-4 py-4 text-right tabular-nums text-slate-900 text-sm font-semibold">
                           {formatNumberOnly(rowTotal)}
                         </td>
 
@@ -708,9 +892,15 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                         <td className="px-4 py-4 text-center">
                           <button
                             type="button"
+                            disabled={!canRemoveLine}
                             onClick={() => handleRemoveLine(item.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition"
-                            title="Xóa dòng"
+                            className={`p-1.5 rounded-lg transition ${
+                              canRemoveLine
+                                ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer'
+                                : 'text-slate-300 cursor-not-allowed'
+                            }`}
+                            title={canRemoveLine ? 'Xóa dòng' : 'Cần tối thiểu 01 dòng sản phẩm'}
+                            aria-label={`Xóa dòng ${idx + 1}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -723,7 +913,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
 
             {/* Thêm sản phẩm row */}
-            <div className="px-6 py-4 flex items-center gap-4 border-t border-slate-200 bg-white">
+            <div className="px-6 py-4 flex items-center border-t border-slate-200 bg-white">
               <button
                 type="button"
                 onClick={handleAddLine}
@@ -732,9 +922,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 <Plus className="w-4 h-4 text-slate-600" />
                 <span>Thêm sản phẩm</span>
               </button>
-              <span className="text-xs text-slate-500 font-medium">
-                Gợi ý tự động từ danh mục sản phẩm, hoặc thoải mái nhập tên vật tư bất kỳ.
-              </span>
             </div>
 
             {/* Datalist gợi ý từ Catalog (vẫn cho phép gõ tự do 100%) */}
@@ -769,21 +956,26 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
           )}
 
           {/* FOOTER ACTIONS */}
-          <div className="pt-6 border-t border-border-default flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className="h-10 px-4 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 text-slate-700 text-sm font-medium cursor-pointer transition"
-            >
-              Hủy bỏ
-            </button>
-            <button
-              type="button"
-              onClick={handleSubmitCreate}
-              className="h-10 px-4 bg-[#4F46E5] hover:bg-[#4338CA] active:bg-[#3730A3] rounded-lg text-white text-sm font-medium cursor-pointer shadow-sm transition"
-            >
-              Gửi yêu cầu phê duyệt
-            </button>
+          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-900 tabular-nums">
+              Tổng dự kiến: {formatVNDText(currentTotalAmount)}
+            </span>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className="h-10 px-4 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 text-slate-700 text-sm font-medium cursor-pointer transition"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitCreate}
+                className="h-10 px-4 bg-[#4F46E5] hover:bg-[#4338CA] active:bg-[#3730A3] rounded-lg text-white text-sm font-medium cursor-pointer shadow-sm transition"
+              >
+                Gửi yêu cầu phê duyệt
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -804,7 +996,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </p>
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={selectedPR.trangThai} amount={selectedPR.tongTienDuKien} />
 
               {(selectedPR.trangThai === 'CHO_DUYET' || selectedPR.trangThai === 'TU_CHOI') && (
@@ -841,7 +1033,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
           </div>
 
           {/* CARD 1: THÔNG TIN YÊU CẦU */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Thông tin yêu cầu</h2>
             </div>
@@ -871,7 +1063,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Sản phẩm yêu cầu</h2>
-              <p className="text-xs text-slate-500 mt-1">Giá trị dự kiến tại thời điểm phê duyệt.</p>
+              <p className="text-xs text-slate-500 mt-1">Giá trị dự kiến tại thời điểm phê duyệt</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
@@ -886,7 +1078,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-sm">
                   {selectedPR.chiTietList && selectedPR.chiTietList.length > 0 ? (
-                    selectedPR.chiTietList.map((ct: any) => {
+                    selectedPR.chiTietList.map((ct: any, idx: number) => {
                       const prodName = ct.sanPham?.tenSanPham || ct.tenSanPham || 'Sản phẩm';
                       const prodUnit = ct.sanPham?.donViTinh || ct.donViTinh || 'Chiếc';
                       const prodQty = ct.soLuong || 1;
@@ -894,19 +1086,19 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                       const prodTotal = prodQty * prodPrice;
 
                       return (
-                        <tr key={ct.maChiTietYeuCau || Math.random()} className="hover:bg-slate-50/50">
+                        <tr key={ct.maChiTietYeuCau || idx} className="hover:bg-slate-50/50">
                           <td className="px-6 py-4">
                             <div className="font-medium text-slate-900">{prodName}</div>
                             {ct.sanPham?.danhMuc?.tenDanhMuc && (
-                              <div className="text-xs text-slate-400 mt-0.5">
+                              <div className="text-xs text-slate-500 mt-0.5">
                                 {ct.sanPham.danhMuc.tenDanhMuc}
                               </div>
                             )}
                           </td>
                           <td className="px-4 py-4 text-slate-600">{prodUnit}</td>
-                          <td className="px-4 py-4 text-right text-slate-900 font-medium">{prodQty}</td>
-                          <td className="px-4 py-4 text-right text-slate-900 font-normal">{formatNumberOnly(prodPrice)}</td>
-                          <td className="px-6 py-4 text-right text-slate-900 font-semibold">
+                          <td className="px-4 py-4 text-right tabular-nums text-slate-900 font-medium">{prodQty}</td>
+                          <td className="px-4 py-4 text-right tabular-nums text-slate-900 font-normal">{formatNumberOnly(prodPrice)}</td>
+                          <td className="px-6 py-4 text-right tabular-nums text-slate-900 font-semibold">
                             {formatNumberOnly(prodTotal)}
                           </td>
                         </tr>
@@ -914,7 +1106,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="px-6 py-6 text-center text-slate-400 text-sm">
+                      <td colSpan={5} className="px-6 py-6 text-center text-slate-500 text-sm">
                         Đang tổng hợp chi tiết theo danh mục đề nghị...
                       </td>
                     </tr>
@@ -924,13 +1116,13 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
 
             {/* Total Summary Footer */}
-            <div className="p-6 bg-slate-50/60 flex items-center justify-between border-t border-slate-200">
+            <div className="p-6 bg-slate-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-slate-200 gap-3">
               <span className="text-sm text-slate-500 font-normal">
                 {selectedPR.chiTietList?.length || 1} sản phẩm (Đơn vị tính: VND)
               </span>
               <div className="flex items-center gap-4">
                 <span className="text-sm font-normal text-slate-600">Tổng tiền dự kiến</span>
-                <span className="text-2xl font-bold text-slate-900">
+                <span className="text-2xl font-bold text-slate-900 tabular-nums">
                   {formatVNDText(selectedPR.tongTienDuKien)}
                 </span>
               </div>
@@ -938,7 +1130,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
           </div>
 
           {/* CARD 3: LỊCH SỬ XỬ LÝ (PHÊ DUYỆT) */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Lịch sử xử lý</h2>
@@ -960,7 +1152,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                         ? 'Nguyễn Thị Mai (QL002 - Người phê duyệt 2)' 
                         : 'Trần Thị Bình (QL001 - Người phê duyệt 1)'}
                     </span>
-                    <span className="text-xs text-slate-400">{formatDateTime(selectedPR.ngayTao)}</span>
+                    <span className="text-xs text-slate-500 tabular-nums">{formatDateTime(selectedPR.ngayTao)}</span>
                   </div>
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-100 rounded-full w-fit">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -983,7 +1175,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                     <span className="text-sm font-medium text-slate-900">
                       Trần Thị Bình (QL001 - Người phê duyệt 1)
                     </span>
-                    <span className="text-xs text-slate-400">{formatDateTime(selectedPR.ngayTao)}</span>
+                    <span className="text-xs text-slate-500 tabular-nums">{formatDateTime(selectedPR.ngayTao)}</span>
                   </div>
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-50 border border-rose-100 rounded-full w-fit">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
@@ -1008,7 +1200,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       {/* 3. MÀN HÌNH CHỈNH SỬA YÊU CẦU MUA SẮM (viewMode === 'edit')               */}
       {/* ========================================================================= */}
       {viewMode === 'edit' && editingPR && (
-        <div className="space-y-6">
+        <div className="space-y-6 animate-operate-view">
           {/* HEADER */}
           <div className="flex items-center justify-between">
             <div>
@@ -1021,15 +1213,42 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="px-2.5 py-1 bg-[#FFFBEB] rounded-full inline-flex items-center gap-1.5 border border-[#FEF3C7]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
-                <span className="text-xs font-medium text-[#B45309]">Chờ duyệt</span>
-              </div>
+              <StatusBadge status={editingPR.trangThai} amount={editingPR.tongTienDuKien} />
             </div>
           </div>
 
-          {/* CARD: SẢN PHẨM YÊU CẦU (Bỏ thông tin yêu cầu, tự ghi tay sản phẩm) */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+          {/* CARD 1: THÔNG TIN YÊU CẦU */}
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h2 className="text-base font-semibold text-slate-900">Thông tin yêu cầu</h2>
+            </div>
+            <div className="p-6">
+              <label
+                htmlFor="pr-edit-title"
+                className="block text-sm font-medium text-slate-700 mb-2"
+              >
+                Tiêu đề / Nội dung yêu cầu <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="pr-edit-title"
+                type="text"
+                value={formTitle}
+                onChange={(e) => {
+                  setFormTitle(e.target.value);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="Nhập tiêu đề / nội dung yêu cầu mua sắm"
+                className={`w-full h-10 px-3.5 bg-white rounded-lg border ${
+                  Boolean(formError) && !formTitle.trim()
+                    ? 'border-rose-500 focus:border-[#4F46E5]'
+                    : 'border-slate-200 focus:border-[#4F46E5]'
+                } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-400`}
+              />
+            </div>
+          </div>
+
+          {/* CARD 2: SẢN PHẨM YÊU CẦU */}
+          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 flex items-center justify-between border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Sản phẩm yêu cầu</h2>
               <span className="text-xs font-medium text-slate-500">
@@ -1051,11 +1270,12 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {formItems.map((item) => {
+                  {formItems.map((item, idx) => {
                     const rowTotal = item.soLuong * item.donGiaDuKien;
-                    const isQtyInvalid = item.soLuong <= 0;
-                    const isPriceInvalid = item.donGiaDuKien <= 0;
-                    const isNameEmpty = !item.tenSanPham.trim();
+                    const isQtyInvalid = Boolean(formError) && item.soLuong <= 0;
+                    const isPriceInvalid = Boolean(formError) && item.donGiaDuKien <= 0;
+                    const isNameEmpty = Boolean(formError) && !item.tenSanPham.trim();
+                    const canRemoveLine = formItems.length > 1;
 
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/50">
@@ -1066,10 +1286,11 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             list="pr-catalog-products-list"
                             value={item.tenSanPham}
                             onChange={(e) => handleUpdateName(item.id, e.target.value)}
-                            placeholder="Nhập tên sản phẩm (gợi ý danh mục hoặc gõ tự do...)"
+                            placeholder="Nhập tên sản phẩm"
+                            aria-label={`Tên sản phẩm dòng ${idx + 1}`}
                             className={`w-full h-10 px-3 bg-white rounded-lg border ${
-                              isNameEmpty && formError ? 'border-rose-400 focus:border-[#4F46E5]' : 'border-slate-200 focus:border-[#4F46E5]'
-                            } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-400`}
+                              isNameEmpty ? 'border-rose-500 focus:border-[#4F46E5]' : 'border-slate-200 focus:border-[#4F46E5]'
+                            } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-500`}
                           />
                         </td>
                         {/* Cột 2: Đơn vị tính ghi tay */}
@@ -1079,7 +1300,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             value={item.donViTinh}
                             onChange={(e) => handleUpdateUnit(item.id, e.target.value)}
                             placeholder="Chiếc"
-                            className="w-full h-10 px-3 bg-white rounded-lg border border-slate-200 focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-400"
+                            aria-label={`Đơn vị tính dòng ${idx + 1}`}
+                            className="w-full h-10 px-3 bg-white rounded-lg border border-slate-200 focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-500"
                           />
                         </td>
                         <td className="px-4 py-4">
@@ -1088,7 +1310,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             min="1"
                             value={item.soLuong}
                             onChange={(e) => handleUpdateQty(item.id, parseInt(e.target.value) || 0)}
-                            className={`w-full h-10 px-3 text-right bg-white rounded-lg border ${
+                            aria-label={`Số lượng dòng ${idx + 1}`}
+                            className={`w-full h-10 px-3 text-right tabular-nums bg-white rounded-lg border ${
                               isQtyInvalid ? 'border-rose-500 text-rose-600' : 'border-slate-200 focus:border-[#4F46E5]'
                             } text-slate-900 text-sm`}
                           />
@@ -1100,20 +1323,27 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             step="10000"
                             value={item.donGiaDuKien}
                             onChange={(e) => handleUpdatePrice(item.id, parseInt(e.target.value) || 0)}
-                            className={`w-full h-10 px-3 text-right bg-white rounded-lg border ${
+                            aria-label={`Đơn giá dự kiến dòng ${idx + 1}`}
+                            className={`w-full h-10 px-3 text-right tabular-nums bg-white rounded-lg border ${
                               isPriceInvalid ? 'border-rose-500 text-rose-600' : 'border-slate-200 focus:border-[#4F46E5]'
                             } text-slate-900 text-sm`}
                           />
                         </td>
-                        <td className="px-4 py-4 text-right text-slate-900 text-sm font-semibold">
+                        <td className="px-4 py-4 text-right tabular-nums text-slate-900 text-sm font-semibold">
                           {formatNumberOnly(rowTotal)}
                         </td>
                         <td className="px-4 py-4 text-center">
                           <button
                             type="button"
+                            disabled={!canRemoveLine}
                             onClick={() => handleRemoveLine(item.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition"
-                            title="Xóa dòng"
+                            className={`p-1.5 rounded-lg transition ${
+                              canRemoveLine
+                                ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer'
+                                : 'text-slate-300 cursor-not-allowed'
+                            }`}
+                            title={canRemoveLine ? 'Xóa dòng' : 'Cần tối thiểu 01 dòng sản phẩm'}
+                            aria-label={`Xóa dòng ${idx + 1}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1126,7 +1356,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
 
             {/* Add Line Row */}
-            <div className="px-6 py-4 flex items-center gap-4 border-t border-slate-200 bg-white">
+            <div className="px-6 py-4 flex items-center border-t border-slate-200 bg-white">
               <button
                 type="button"
                 onClick={handleAddLine}
@@ -1135,9 +1365,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 <Plus className="w-4 h-4 text-slate-600" />
                 <span>Thêm sản phẩm</span>
               </button>
-              <span className="text-xs text-slate-500 font-medium">
-                Gợi ý tự động từ danh mục sản phẩm, hoặc thoải mái nhập tên vật tư bất kỳ.
-              </span>
             </div>
 
             {/* Total Summary Footer */}
@@ -1192,117 +1419,145 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       {/* ========================================================================= */}
       {viewMode === 'list' && (
         <div className="space-y-6">
-          {/* HEADER THEO FIGMA */}
+          {/* HEADER CHUẨN THUẬT NGỮ */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-text-primary tracking-tight">
+              <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
                 Yêu cầu mua sắm
               </h1>
-              <p className="text-xs text-text-secondary mt-1">
-                Quản lý và theo dõi các phiếu đề nghị của bạn.
+              <p className="text-sm text-slate-600 mt-1">
+                Quản lý và theo dõi các yêu cầu mua sắm của bạn
               </p>
             </div>
 
-            {/* Nút Tạo yêu cầu (Mục B4: Nền primary, chữ trắng, icon +, tương phản cao) */}
+            {/* Nút Tạo yêu cầu */}
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] active:bg-[#3730A3] text-white font-medium text-sm shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] active:bg-[#3730A3] text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-white shrink-0" strokeWidth={2.5} />
+              <Plus className="w-4 h-4 text-white shrink-0" strokeWidth={2} />
               <span className="text-white font-medium">Tạo yêu cầu</span>
             </button>
           </div>
 
-          {/* KHỐI 4 THẺ SUMMARY KPI THEO ĐÚNG FIGMA */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* THẺ 1: TẤT CẢ YÊU CẦU */}
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Tất cả yêu cầu</span>
-              <div className="text-3xl font-extrabold text-slate-900 mt-1">
-                {String(stats.totalCount).padStart(2, '0')}
-              </div>
-              <span className="text-xs text-slate-500 mt-1 block">Trong phạm vi của bạn</span>
-            </div>
+          {/* THANH TAB LỌC TRẠNG THÁI + TỔNG DỰ KIẾN */}
+          {(() => {
+            const statusTabs: { id: KpiGroupId; label: string; count: number }[] = [
+              { id: 'ALL', label: 'Tất cả', count: calculatedStats.totalCount },
+              { id: 'PENDING', label: 'Chờ duyệt', count: calculatedStats.pendingCount },
+              { id: 'APPROVED', label: 'Hoàn tất phê duyệt', count: calculatedStats.approvedCount },
+              { id: 'PROCESSING', label: 'Đang mua', count: calculatedStats.processingCount },
+              { id: 'REJECTED', label: 'Từ chối duyệt', count: calculatedStats.rejectedCount },
+            ];
+            const filteredTotalAmount = filteredRequests.reduce(
+              (sum, item) => sum + (Number(item.tongTienDuKien) || 0),
+              0
+            );
 
-            {/* THẺ 2: CHỜ DUYỆT */}
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Chờ duyệt</span>
-              <div className="text-3xl font-extrabold text-[#B45309] mt-1">
-                {String(stats.pendingCount).padStart(2, '0')}
-              </div>
-              <span className="text-xs text-[#B45309] mt-1 block font-normal">
-                {formatVNDText(stats.pendingAmount)} dự kiến
-              </span>
-            </div>
+            return (
+              <div className="border-b border-slate-200 flex flex-col md:flex-row md:items-end justify-between gap-3">
+                <div className="flex items-center gap-1 sm:gap-5 overflow-x-auto no-scrollbar -mb-px">
+                  {statusTabs.map((tab) => {
+                    const isActive = selectedKpiCard === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedKpiCard(tab.id);
+                          setStatusFilter('all');
+                          setCurrentPage(1);
+                        }}
+                        className={`relative inline-flex items-center gap-1.5 pb-3 pt-1 px-1 text-sm whitespace-nowrap transition-colors duration-200 cursor-pointer border-b-2 ${
+                          isActive
+                            ? 'border-[#4F46E5] text-[#4F46E5] font-semibold'
+                            : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={`text-xs tabular-nums ${
+                            isActive ? 'text-[#4F46E5] font-semibold' : 'text-slate-400 font-normal'
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-            {/* THẺ 3: HOÀN TẤT PHÊ DUYỆT */}
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Hoàn tất phê duyệt</span>
-              {/* TODO: Thẻ "Hoàn tất phê duyệt" đang đếm cả NPD1 và NPD2 đã duyệt. Cần quyết định tách riêng hay gộp. */}
-              <div className="text-3xl font-extrabold text-[#15803D] mt-1">
-                {String(stats.approvedCount).padStart(2, '0')}
+                <div className="pb-2.5 text-left md:text-right shrink-0">
+                  <div className="text-[11px] font-medium text-slate-500 leading-tight">
+                    Tổng dự kiến
+                  </div>
+                  <div className="text-lg font-bold text-slate-900 tabular-nums leading-snug">
+                    {formatVNDText(filteredTotalAmount)}
+                  </div>
+                </div>
               </div>
-              <span className="text-xs text-[#15803D] mt-1 block font-normal">
-                {formatVNDText(stats.approvedAmount)} dự kiến
-              </span>
-            </div>
+            );
+          })()}
 
-            {/* THẺ 4: ĐANG MUA */}
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Đang mua</span>
-              <div className="text-3xl font-extrabold text-[#1D4ED8] mt-1">
-                {String(stats.processingCount).padStart(2, '0')}
-              </div>
-              <span className="text-xs text-[#1D4ED8] mt-1 block font-normal">
-                {formatVNDText(stats.processingAmount)} dự kiến
-              </span>
-            </div>
-          </div>
-
-          {/* BẢNG DANH SÁCH YÊU CẦU THEO CHUẨN FIGMA */}
+          {/* BẢNG DANH SÁCH YÊU CẦU */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             
-            {/* Title Bar Trong Bảng */}
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h2 className="font-semibold text-sm text-[#4F46E5]">
-                Yêu cầu của tôi
+            {/* Title Bar Trong Bảng - Màu trung tính, hiển thị đúng phạm vi vai trò */}
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <h2 className="font-semibold text-sm text-slate-900">
+                {isOnlyRequester ? 'Yêu cầu của tôi' : 'Danh sách yêu cầu mua sắm'}
               </h2>
+              <span className="text-xs text-slate-500 font-medium whitespace-nowrap shrink-0 tabular-nums">
+                {filteredRequests.length} yêu cầu
+              </span>
             </div>
 
             {/* Thanh Tìm Kiếm Và Bộ Lọc */}
             <div className="p-4 bg-slate-50/50 border-b border-slate-200 flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 min-w-[240px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <div className="relative w-full sm:flex-1 sm:min-w-[240px]">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Tìm mã phiếu, tên sản phẩm..."
+                  placeholder="Tìm mã yêu cầu, tên sản phẩm"
+                  aria-label="Tìm mã yêu cầu hoặc tên sản phẩm"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] focus:border-[#4F46E5]"
+                  className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs placeholder-slate-500 text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] focus:border-[#4F46E5]"
                 />
               </div>
 
-              {/* Bộ lọc trạng thái */}
-              <div className="w-48">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] cursor-pointer"
-                >
-                  <option value="all">Tất cả trạng thái</option>
-                  <option value="CHO_DUYET">Chờ duyệt</option>
-                  <option value="DA_DUYET">Đã duyệt (NPD1/NPD2)</option>
-                  <option value="DANG_MUA">Đang mua</option>
-                  <option value="TU_CHOI">Từ chối duyệt</option>
-                </select>
-              </div>
+              {/* Bộ lọc người tạo (chỉ dành cho Quản trị viên / người xem toàn bộ) */}
+              {!isOnlyRequester && uniqueCreators.length > 0 && (
+                <div className="w-full sm:w-48">
+                  <select
+                    value={creatorFilter}
+                    aria-label="Lọc theo người tạo"
+                    onChange={(e) => {
+                      setCreatorFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] cursor-pointer"
+                  >
+                    <option value="all">Người tạo: Tất cả</option>
+                    {uniqueCreators.map(c => (
+                      <option key={c.maNguoiDung} value={String(c.maNguoiDung)}>
+                        {c.hoVaTen} (NV{String(c.maNguoiDung).padStart(3, '0')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Bộ lọc ngày tạo */}
-              <div className="w-44">
+              <div className="w-full sm:w-44">
                 <select
                   value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value)}
+                  aria-label="Lọc theo ngày tạo"
+                  onChange={(e) => {
+                    setDateFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#4F46E5] cursor-pointer"
                 >
                   <option value="all">Ngày tạo: Tất cả</option>
@@ -1311,171 +1566,392 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </select>
               </div>
 
-              {/* Nút Làm Mới */}
-              <button
-                type="button"
-                onClick={loadData}
-                className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                <span>Làm mới</span>
-              </button>
+              {/* Nút Xóa bộ lọc (Chỉ hiện khi đang có bộ lọc và danh sách còn kết quả, tránh trùng nút ở Empty State) */}
+              {hasActiveFilter && filteredRequests.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('all');
+                    setDateFilter('all');
+                    setCreatorFilter('all');
+                    setSelectedKpiCard('ALL');
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Xóa bộ lọc</span>
+                </button>
+              )}
             </div>
 
-            {/* TABLE BODY OR EMPTY STATES */}
+            {/* TABLE BODY HOẶC CÁC TRẠNG THÁI GIAO DIỆN (LOADING / EMPTY / ERROR) */}
             {loading ? (
-              /* LOADING SKELETON STATE MATCHING FIGMA RULES */
-              <div className="p-8 space-y-4">
-                <div className="h-4 bg-slate-100 rounded w-full animate-pulse" />
-                <div className="h-4 bg-slate-100 rounded w-5/6 animate-pulse" />
-                <div className="h-4 bg-slate-100 rounded w-4/6 animate-pulse" />
-                <div className="flex items-center justify-center gap-2 pt-4 text-slate-500 text-sm">
+              /* TRẠNG THÁI ĐANG TẢI (SKELETON TABLE) */
+              <div className="p-6 space-y-4">
+                <div className="h-9 bg-slate-100 rounded-lg animate-pulse" />
+                <div className="h-12 bg-slate-100 rounded-lg animate-pulse" />
+                <div className="h-12 bg-slate-100 rounded-lg animate-pulse" />
+                <div className="h-12 bg-slate-100 rounded-lg animate-pulse" />
+                <div className="flex items-center justify-center gap-2 pt-2 text-slate-500 text-xs">
                   <RotateCcw className="w-4 h-4 animate-spin text-[#4F46E5]" />
                   <span>Đang tải yêu cầu mua sắm…</span>
                 </div>
               </div>
-            ) : requests.length === 0 ? (
-              /* EMPTY STATE: CHƯA CÓ YÊU CẦU */
+            ) : loadError ? (
+              /* TRẠNG THÁI LỖI TẢI */
               <div className="py-16 px-6 text-center flex flex-col items-center justify-center">
-                <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-4 text-[#4F46E5]">
+                <div className="w-14 h-14 bg-rose-50 rounded-lg flex items-center justify-center mb-4 text-rose-600 border border-rose-100">
+                  <AlertTriangle className="w-7 h-7" />
+                </div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Không thể tải danh sách yêu cầu mua sắm
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 max-w-sm">
+                  Đã có lỗi xảy ra trong quá trình kết nối với máy chủ. Vui lòng thử lại.
+                </p>
+                <button
+                  type="button"
+                  onClick={loadData}
+                  className="mt-5 h-10 px-4 bg-[#4F46E5] hover:bg-[#4338CA] text-white rounded-lg text-xs font-semibold cursor-pointer transition shadow-xs inline-flex items-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Thử lại</span>
+                </button>
+              </div>
+            ) : requests.length === 0 ? (
+              /* TRẠNG THÁI DANH SÁCH RỖNG */
+              <div className="py-16 px-6 text-center flex flex-col items-center justify-center">
+                <div className="w-14 h-14 bg-indigo-50 rounded-lg flex items-center justify-center mb-4 text-[#4F46E5]">
                   <ShoppingBag className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-semibold text-slate-900">
-                  Chưa có phiếu đề nghị mua sắm
+                  Chưa có yêu cầu mua sắm
                 </h3>
-                <p className="text-sm text-slate-500 mt-1 max-w-sm">
+                <p className="text-xs text-slate-500 mt-1 max-w-sm">
                   Tạo yêu cầu đầu tiên để bắt đầu theo dõi tiến độ mua sắm nội bộ.
                 </p>
                 <button
                   type="button"
                   onClick={handleOpenCreate}
-                  className="mt-5 h-10 px-4 bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition shadow-xs"
+                  className="mt-5 h-10 px-4 bg-[#4F46E5] hover:bg-[#4338CA] rounded-lg text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer transition shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Tạo yêu cầu mới</span>
                 </button>
               </div>
             ) : filteredRequests.length === 0 ? (
-              /* SEARCH EMPTY STATE: KHÔNG CÓ KẾT QUẢ TÌM KIẾM */
+              /* TRẠNG THÁI LỌC KHÔNG RA KẾT QUẢ */
               <div className="py-16 px-6 text-center flex flex-col items-center justify-center">
-                <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mb-4 text-slate-400">
+                <div className="w-14 h-14 bg-slate-100 rounded-lg flex items-center justify-center mb-4 text-slate-400">
                   <Search className="w-7 h-7" />
                 </div>
                 <h3 className="text-base font-semibold text-slate-900">
                   Không tìm thấy yêu cầu phù hợp
                 </h3>
-                <p className="text-sm text-slate-500 mt-1 max-w-sm">
-                  Không có phiếu nào khớp với từ khóa tìm kiếm hoặc bộ lọc hiện tại.
+                <p className="text-xs text-slate-500 mt-1 max-w-sm">
+                  Không có yêu cầu nào khớp với từ khóa tìm kiếm hoặc bộ lọc hiện tại.
                 </p>
                 <button
                   type="button"
-                  onClick={() => { setSearch(''); setStatusFilter('all'); }}
-                  className="mt-5 h-10 px-4 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 text-slate-800 text-sm font-medium cursor-pointer transition"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('all');
+                    setDateFilter('all');
+                    setCreatorFilter('all');
+                    setSelectedKpiCard('ALL');
+                    setCurrentPage(1);
+                  }}
+                  className="mt-5 h-10 px-4 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 text-slate-800 text-xs font-medium cursor-pointer transition shadow-2xs"
                 >
                   Xóa bộ lọc
                 </button>
               </div>
             ) : (
-              /* FULL TABLE WITH REAL DATA */
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
-                      <th className="py-3.5 pl-6 pr-4">Mã phiếu / Nội dung</th>
-                      <th className="py-3.5 px-4">Người đề nghị</th>
-                      <th className="py-3.5 px-4 text-right">Tổng dự kiến (đ)</th>
-                      <th className="py-3.5 px-4 min-w-[185px]">Trạng thái</th>
-                      <th className="py-3.5 px-4">Ngày tạo ↓</th>
-                      <th className="py-3.5 pr-6 pl-4 text-right">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 text-xs">
-                    {paginatedRequests.map((item) => {
-                      const codeStr = formatCode(item);
+              /* BẢNG DỮ LIỆU ĐẦY ĐỦ + CARD VIEW CHO MOBILE */
+              <>
+                {/* Mobile Card List (< md) */}
+                <div className="md:hidden divide-y divide-slate-200">
+                  {paginatedRequests.map((item) => {
+                    const codeStr = formatCode(item);
+                    const rejectInfo = item.trangThai === 'TU_CHOI' && item.maYeuCau ? rejectionDetails[item.maYeuCau] : undefined;
+                    const canEditOrDelete = item.trangThai === 'CHO_DUYET' || item.trangThai === 'TU_CHOI';
+                    const step = isOnlyRequester ? getProcessStepInfo(item) : null;
 
-                      return (
-                        <tr 
-                          key={item.maYeuCau} 
-                          className="hover:bg-slate-50/70 transition-colors group"
-                        >
-                          {/* Mã Phiếu / Nội Dung: Cả mã phiếu và chữ đều click được để xem chi tiết */}
-                          <td className="py-3.5 pl-6 pr-4">
+                    return (
+                      <div key={item.maYeuCau} className="p-4 space-y-2.5">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleOpenDetail(item)}
-                              className="text-left block group/link cursor-pointer"
-                              title={`Xem chi tiết ${codeStr}`}
+                              className="text-left group/link cursor-pointer"
                             >
-                              <span className="font-medium text-[#4F46E5] group-hover/link:underline block text-xs">
+                              <span className="font-semibold text-[#4F46E5] group-hover/link:underline text-xs whitespace-nowrap tabular-nums">
                                 {codeStr}
                               </span>
-                              <span className="text-slate-500 text-[11px] block mt-0.5 truncate max-w-xs font-normal group-hover/link:text-slate-700">
-                                {item.tieuDe || 'Chưa có tiêu đề'}
-                              </span>
                             </button>
-                          </td>
-
-                          {/* Người đề nghị */}
-                          <td className="py-3.5 px-4">
-                            <span className="font-semibold text-slate-900 block text-xs">
-                              {item.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'}
+                            <StatusBadge
+                              status={item.trangThai}
+                              amount={item.tongTienDuKien}
+                              title={rejectInfo ? `Người từ chối: ${rejectInfo.rejectedBy} • Lý do: "${rejectInfo.reason}"` : undefined}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDetail(item)}
+                            className="text-left block w-full cursor-pointer"
+                          >
+                            <span className="text-slate-700 text-xs block font-medium break-words">
+                              {item.tieuDe || 'Chưa có tiêu đề'}
                             </span>
-                            <span className="text-[11px] text-slate-500">
-                              NV00{item.nguoiYeuCau?.maNguoiDung || 1}
-                            </span>
-                          </td>
+                          </button>
+                        </div>
 
-                          {/* Tổng tiền dự kiến (đ) - Căn phải, không có chữ đ vì tiêu đề cột đã có */}
-                          <td className="py-3.5 px-4 text-right font-bold text-slate-900 text-xs">
-                            {formatNumberOnly(item.tongTienDuKien)}
-                          </td>
+                        {rejectInfo?.reason && (
+                          <p className="text-xs text-rose-700 bg-rose-50/70 border border-rose-100 rounded px-2.5 py-1.5">
+                            Lý do từ chối: {rejectInfo.reason}
+                          </p>
+                        )}
 
-                          {/* Trạng thái */}
-                          <td className="py-3.5 px-4">
-                            <StatusBadge status={item.trangThai} amount={item.tongTienDuKien} />
-                          </td>
+                        <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                          <span className="truncate">
+                            {isOnlyRequester
+                              ? `${step?.step} · ${step?.handler}`
+                              : `${item.nguoiYeuCau?.hoVaTen || 'Người dùng'} (NV00${item.nguoiYeuCau?.maNguoiDung || 1})`}
+                          </span>
+                          <span className="font-bold text-slate-900 tabular-nums shrink-0 ml-2">
+                            {formatVNDText(item.tongTienDuKien)}
+                          </span>
+                        </div>
 
-                          {/* Ngày tạo */}
-                          <td className="py-3.5 px-4 text-slate-500 font-medium">
-                            {formatDate(item.ngayTao)}
-                          </td>
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                          <span className="text-xs text-slate-500 tabular-nums">
+                            Ngày tạo: {formatDate(item.ngayTao)}
+                          </span>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={!canEditOrDelete}
+                              onClick={() => canEditOrDelete && handleOpenEdit(item)}
+                              className={`group/edit w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ease-out ${
+                                canEditOrDelete
+                                  ? 'text-slate-600 hover:text-[#4F46E5] hover:bg-indigo-50/80 hover:scale-105 active:scale-95 cursor-pointer'
+                                  : 'text-slate-400 cursor-not-allowed bg-slate-50'
+                              }`}
+                              aria-label={`Sửa ${codeStr}${!canEditOrDelete ? ' (bị vô hiệu hóa)' : ''}`}
+                            >
+                              <Pencil className="w-4 h-4 transition-transform duration-200 ease-out group-hover/edit:-rotate-6" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canEditOrDelete}
+                              onClick={() => canEditOrDelete && setDeletingPR(item)}
+                              className={`group/del w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ease-out ${
+                                canEditOrDelete
+                                  ? 'text-rose-600 hover:text-rose-700 hover:bg-rose-50 hover:scale-105 active:scale-95 cursor-pointer'
+                                  : 'text-slate-400 cursor-not-allowed bg-slate-50'
+                              }`}
+                              aria-label={`Xóa ${codeStr}${!canEditOrDelete ? ' (bị vô hiệu hóa)' : ''}`}
+                            >
+                              <Trash2 className="w-4 h-4 transition-transform duration-200 ease-out group-hover/del:scale-110" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                          {/* Thao tác (Đã bỏ nút Mắt, muốn xem ấn vào chữ; Chỉ còn Sửa và Xóa) */}
+                {/* Desktop Table (>= md) */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/75 text-xs font-semibold text-slate-600">
+                        <th className="py-3.5 pl-6 pr-4">Mã phiếu / Nội dung</th>
+                        {isOnlyRequester ? (
+                          <th className="py-3.5 px-4 min-w-[200px]">Đang ở bước / người xử lý</th>
+                        ) : (
+                          <th className="py-3.5 px-4">Người tạo</th>
+                        )}
+                        <th
+                          className="py-3.5 px-4 text-right"
+                          aria-sort={sortField === 'tongTienDuKien' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (sortField === 'tongTienDuKien') {
+                                setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                              } else {
+                                setSortField('tongTienDuKien');
+                                setSortOrder('desc');
+                              }
+                            }}
+                            className="inline-flex items-center justify-end gap-1 hover:text-slate-900 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded px-1 -mr-1"
+                            title="Bấm để sắp xếp theo tổng dự kiến"
+                          >
+                            <span>Tổng dự kiến (đ)</span>
+                            {sortField === 'tongTienDuKien' && (
+                              sortOrder === 'desc'
+                                ? <ArrowDown className="w-3.5 h-3.5 text-[#4F46E5]" />
+                                : <ArrowUp className="w-3.5 h-3.5 text-[#4F46E5]" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3.5 px-4 min-w-[185px]">Trạng thái</th>
+                        <th
+                          className="py-3.5 px-4"
+                          aria-sort={sortField === 'ngayTao' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (sortField === 'ngayTao') {
+                                setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                              } else {
+                                setSortField('ngayTao');
+                                setSortOrder('desc');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded px-1 -ml-1"
+                            title="Bấm để sắp xếp theo ngày tạo"
+                          >
+                            <span>Ngày tạo</span>
+                            {sortField === 'ngayTao' && (
+                              sortOrder === 'desc'
+                                ? <ArrowDown className="w-3.5 h-3.5 text-[#4F46E5]" />
+                                : <ArrowUp className="w-3.5 h-3.5 text-[#4F46E5]" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3.5 pr-6 pl-4 text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 text-xs">
+                      {paginatedRequests.map((item) => {
+                        const codeStr = formatCode(item);
+                        const rejectInfo = item.trangThai === 'TU_CHOI' && item.maYeuCau ? rejectionDetails[item.maYeuCau] : undefined;
+                        const rejectTooltip = rejectInfo 
+                          ? `Người từ chối: ${rejectInfo.rejectedBy} • Lý do: "${rejectInfo.reason}"`
+                          : (item.trangThai === 'TU_CHOI' ? 'Yêu cầu bị từ chối phê duyệt' : undefined);
+
+                        return (
+                          <tr 
+                            key={item.maYeuCau} 
+                            className="hover:bg-slate-50/70 transition-colors group"
+                          >
+                            {/* Mã phiếu / Nội dung */}
+                            <td className="py-3.5 pl-6 pr-4 align-middle">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDetail(item)}
+                                className="text-left block group/link cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded"
+                                title={`Xem chi tiết ${codeStr}`}
+                              >
+                                <span className="font-semibold text-[#4F46E5] group-hover/link:underline block text-sm whitespace-nowrap tabular-nums">
+                                  {codeStr}
+                                </span>
+                                <span className="text-slate-600 text-xs block mt-1 line-clamp-1 max-w-md font-normal group-hover/link:text-slate-900">
+                                  {item.tieuDe || 'Chưa có tiêu đề'}
+                                </span>
+                              </button>
+                            </td>
+
+                            {/* Cột theo vai trò: Nhân viên thấy bước/người xử lý, Quản trị viên thấy người tạo */}
+                            {isOnlyRequester ? (
+                              <td className="py-3.5 px-4">
+                                {(() => {
+                                  const step = getProcessStepInfo(item);
+                                  return (
+                                    <div>
+                                      <span className="font-semibold text-slate-800 block text-xs">
+                                        {step.step}
+                                      </span>
+                                      <span className="text-xs text-slate-500 font-normal">
+                                        {step.handler}
+                                      </span>
+                                    </div>
+                                  );
+                                })()}
+                              </td>
+                            ) : (
+                              <td className="py-3.5 px-4">
+                                <span className="font-semibold text-slate-900 block text-xs">
+                                  {item.nguoiYeuCau?.hoVaTen || 'Người dùng'}
+                                </span>
+                              </td>
+                            )}
+
+                            {/* Tổng tiền dự kiến (đ) */}
+                            <td className="py-3.5 px-4 text-right font-bold text-slate-900 text-xs tabular-nums">
+                              {formatNumberOnly(item.tongTienDuKien)}
+                            </td>
+
+                            {/* Trạng thái kèm lý do inline cho Từ chối duyệt */}
+                            <td className="py-3.5 px-4">
+                              <StatusBadge 
+                                status={item.trangThai} 
+                                amount={item.tongTienDuKien} 
+                                title={rejectTooltip}
+                              />
+                              {rejectInfo?.reason && (
+                                <span className="block text-xs text-rose-700 mt-1 max-w-[220px] truncate" title={rejectTooltip}>
+                                  {rejectInfo.reason}
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Ngày tạo */}
+                            <td className="py-3.5 px-4 text-slate-600 font-medium text-xs tabular-nums">
+                              {formatDate(item.ngayTao)}
+                            </td>
+
+                          {/* Thao tác (Sửa và Xóa: 32x32px, gap 8px, tooltip giải thích khi vô hiệu hóa) */}
                           <td className="py-3.5 pr-6 pl-4 text-right">
                             {(() => {
                               const canEditOrDelete = item.trangThai === 'CHO_DUYET' || item.trangThai === 'TU_CHOI';
                               return (
-                                <div className="inline-flex items-center gap-1.5 justify-end">
-                                  {/* Nút Sửa: chỉ bật khi Chờ duyệt hoặc Từ chối duyệt */}
+                                <div className="inline-flex items-center gap-2 justify-end">
+                                  {/* Nút Sửa: 32x32px */}
                                   <button
                                     type="button"
                                     disabled={!canEditOrDelete}
                                     onClick={() => canEditOrDelete && handleOpenEdit(item)}
-                                    className={`p-1.5 rounded-lg transition ${
+                                    className={`group/edit w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ease-out ${
                                       canEditOrDelete
-                                        ? 'text-slate-600 hover:text-[#4F46E5] hover:bg-slate-100 cursor-pointer'
-                                        : 'text-slate-300 cursor-not-allowed'
+                                        ? 'text-slate-600 hover:text-[#4F46E5] hover:bg-indigo-50/80 hover:scale-105 active:scale-95 cursor-pointer'
+                                        : 'text-slate-300 cursor-not-allowed bg-slate-50/50'
                                     }`}
-                                    title={canEditOrDelete ? `Chỉnh sửa ${codeStr}` : 'Không thể chỉnh sửa phiếu ở trạng thái này'}
+                                    title={
+                                      canEditOrDelete 
+                                        ? `Chỉnh sửa yêu cầu ${codeStr}` 
+                                        : 'Không thể chỉnh sửa (chỉ được sửa khi yêu cầu ở trạng thái Chờ duyệt hoặc Từ chối duyệt)'
+                                    }
                                     aria-label={`Sửa ${codeStr}${!canEditOrDelete ? ' (bị vô hiệu hóa)' : ''}`}
                                   >
-                                    <Pencil className="w-4 h-4" />
+                                    <Pencil className="w-4 h-4 transition-transform duration-200 ease-out group-hover/edit:-rotate-6" />
                                   </button>
 
-                                  {/* Nút Xóa: chỉ bật khi Chờ duyệt hoặc Từ chối duyệt, màu đỏ khi bật */}
+                                  {/* Nút Xóa: 32x32px, khoảng cách 8px */}
                                   <button
                                     type="button"
                                     disabled={!canEditOrDelete}
                                     onClick={() => canEditOrDelete && setDeletingPR(item)}
-                                    className={`p-1.5 rounded-lg transition ${
+                                    className={`group/del w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ease-out ${
                                       canEditOrDelete
-                                        ? 'text-rose-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer'
-                                        : 'text-slate-300 cursor-not-allowed'
+                                        ? 'text-rose-600 hover:text-rose-700 hover:bg-rose-50 hover:scale-105 active:scale-95 cursor-pointer'
+                                        : 'text-slate-300 cursor-not-allowed bg-slate-50/50'
                                     }`}
-                                    title={canEditOrDelete ? `Xóa phiếu ${codeStr}` : 'Không thể xóa phiếu ở trạng thái này'}
+                                    title={
+                                      canEditOrDelete 
+                                        ? `Xóa yêu cầu ${codeStr}` 
+                                        : 'Không thể xóa (chỉ được xóa khi yêu cầu ở trạng thái Chờ duyệt hoặc Từ chối duyệt)'
+                                    }
                                     aria-label={`Xóa ${codeStr}${!canEditOrDelete ? ' (bị vô hiệu hóa)' : ''}`}
                                   >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="w-4 h-4 transition-transform duration-200 ease-out group-hover/del:scale-110" />
                                   </button>
                                 </div>
                               );
@@ -1486,12 +1962,13 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                     })}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </>
             )}
 
             {/* Pagination Footer - Phân trang động hoàn chỉnh */}
-            <div className="px-6 py-3.5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3 bg-white">
-              <span>
+            <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3 bg-white">
+              <span className="tabular-nums">
                 {filteredRequests.length === 0 ? (
                   'Hiển thị 0 trong 0 yêu cầu'
                 ) : (
@@ -1499,7 +1976,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 )}
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 {/* Chọn số dòng hiển thị trên mỗi trang */}
                 <select
                   value={pageSize}
@@ -1507,7 +1984,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="px-2.5 py-1 bg-white border border-slate-200 rounded text-xs text-slate-700 cursor-pointer focus:outline-none focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5] shadow-2xs font-medium"
+                  className="px-2.5 py-1 bg-white border border-slate-200 rounded text-xs text-slate-700 cursor-pointer focus:outline-none focus:border-[#4F46E5] focus:ring-1 focus:ring-[#4F46E5] shadow-2xs font-medium whitespace-nowrap shrink-0"
                   aria-label="Số dòng trên mỗi trang"
                 >
                   <option value={5}>5 / trang</option>
@@ -1516,46 +1993,66 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                   <option value={50}>50 / trang</option>
                 </select>
 
-                <div className="flex items-center gap-1 ml-2">
+                <div className="flex items-center gap-1 ml-1">
                   {/* Nút Trước */}
                   <button
                     type="button"
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                    className={`px-2.5 py-1 rounded border transition ${
+                    className={`px-2.5 py-1 rounded border transition whitespace-nowrap ${
                       currentPage > 1
                         ? 'border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs font-medium'
-                        : 'border-slate-200 text-slate-300 cursor-not-allowed bg-slate-50'
+                        : 'border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50'
                     }`}
                   >
                     Trước
                   </button>
 
-                  {/* Danh sách các nút số trang */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      onClick={() => setCurrentPage(pageNum)}
-                      className={`px-2.5 py-1 rounded transition ${
-                        pageNum === currentPage
-                          ? 'bg-[#EEF2FF] border border-[#C7D2FE] text-[#4F46E5] font-bold shadow-2xs'
-                          : 'border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs font-medium'
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  ))}
+                  {/* Danh sách các nút số trang (có rút gọn dấu ... khi nhiều trang) */}
+                  {(() => {
+                    const pages: (number | 'ellipsis')[] = [];
+                    if (totalPages <= 7) {
+                      for (let i = 1; i <= totalPages; i++) pages.push(i);
+                    } else {
+                      pages.push(1);
+                      if (currentPage > 3) pages.push('ellipsis');
+                      for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                        pages.push(i);
+                      }
+                      if (currentPage < totalPages - 2) pages.push('ellipsis');
+                      pages.push(totalPages);
+                    }
+                    return pages.map((p, idx) =>
+                      p === 'ellipsis' ? (
+                        <span key={`e-${idx}`} className="px-1.5 text-slate-500 select-none">…</span>
+                      ) : (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setCurrentPage(p)}
+                          aria-current={p === currentPage ? 'page' : undefined}
+                          aria-label={`Trang ${p}`}
+                          className={`px-2.5 py-1 rounded transition tabular-nums ${
+                            p === currentPage
+                              ? 'bg-[#EEF2FF] border border-[#C7D2FE] text-[#4F46E5] font-bold shadow-2xs'
+                              : 'border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs font-medium'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      )
+                    );
+                  })()}
 
                   {/* Nút Sau */}
                   <button
                     type="button"
                     disabled={currentPage >= totalPages}
                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                    className={`px-2.5 py-1 rounded border transition ${
+                    className={`px-2.5 py-1 rounded border transition whitespace-nowrap ${
                       currentPage < totalPages
                         ? 'border-slate-200 text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs font-medium'
-                        : 'border-slate-200 text-slate-300 cursor-not-allowed bg-slate-50'
+                        : 'border-slate-200 text-slate-400 cursor-not-allowed bg-slate-50'
                     }`}
                   >
                     Sau
@@ -1569,22 +2066,30 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       )}
 
       {/* ========================================================================= */}
-      {/* 5. DANGER DELETE CONFIRMATION MODAL MATCHING FIGMA RULES                  */}
+      {/* 5. DANGER DELETE CONFIRMATION MODAL                                        */}
       {/* ========================================================================= */}
       {deletingPR && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-6 flex flex-col gap-5">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4 animate-operate-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-pr-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeletingPR(null);
+          }}
+        >
+          <div className="bg-white rounded-lg border border-slate-200 shadow-2xl w-full max-w-md p-6 flex flex-col gap-5 animate-operate-modal">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0 border border-rose-100">
                 <Trash2 className="w-5 h-5 text-rose-600" />
               </div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Xóa phiếu {formatCode(deletingPR)}?
+              <h3 id="delete-pr-modal-title" className="text-base font-semibold text-slate-900">
+                Xóa yêu cầu {formatCode(deletingPR)}?
               </h3>
             </div>
             
             <p className="text-sm text-slate-600 leading-relaxed">
-              Hành động này không thể hoàn tác. Phiếu yêu cầu và toàn bộ dòng sản phẩm đính kèm sẽ bị xóa vĩnh viễn.
+              Hành động này không thể hoàn tác. Yêu cầu mua sắm và toàn bộ dòng sản phẩm đính kèm sẽ bị xóa vĩnh viễn khỏi hệ thống.
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2">

@@ -4,7 +4,7 @@ import {
   AlertTriangle, Shield, User, Mail, Phone, Building, CheckCircle2
 } from 'lucide-react';
 import api from '../services/api';
-import { NguoiDung, VaiTro } from '../types';
+import { NguoiDung, VaiTro, DEPARTMENTS } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 
 interface UsersManagementPageProps {
@@ -32,7 +32,7 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
     hoVaTen: '',
     email: '',
     soDienThoai: '',
-    phongBan: 'Phòng Mua Sắm',
+    phongBan: DEPARTMENTS[0] as string,
     maVaiTro: 'NHAN_VIEN_YEU_CAU'
   });
   const [formError, setFormError] = useState<string | null>(null);
@@ -120,7 +120,7 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
       hoVaTen: '',
       email: '',
       soDienThoai: '',
-      phongBan: 'Phòng Mua Sắm',
+      phongBan: DEPARTMENTS[0],
       maVaiTro: 'NHAN_VIEN_YEU_CAU'
     });
     setFormError(null);
@@ -135,7 +135,7 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
       hoVaTen: user.hoVaTen,
       email: user.email || '',
       soDienThoai: user.soDienThoai || '',
-      phongBan: user.phongBan || 'Phòng Mua Sắm',
+      phongBan: user.phongBan || DEPARTMENTS[0],
       maVaiTro: (user.vaiTros && user.vaiTros[0]?.maVaiTro) || 'NHAN_VIEN_YEU_CAU'
     });
     setFormError(null);
@@ -538,12 +538,9 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
                     onChange={(e) => setFormData({ ...formData, phongBan: e.target.value })}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
-                    <option value="Phòng IT">Phòng IT</option>
-                    <option value="Phòng Mua Sắm">Phòng Mua Sắm</option>
-                    <option value="Phòng Kỹ Thuật">Phòng Kỹ Thuật</option>
-                    <option value="Phòng Kế Toán">Phòng Kế Toán</option>
-                    <option value="Phòng Hành Chính">Phòng Hành Chính</option>
-                    <option value="Ban Giám Đốc">Ban Giám Đốc</option>
+                    {DEPARTMENTS.map((dept) => (
+                      <option key={dept} value={dept}>{dept}</option>
+                    ))}
                   </select>
                 </div>
 

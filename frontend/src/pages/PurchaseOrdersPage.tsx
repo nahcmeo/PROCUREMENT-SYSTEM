@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   ShoppingBag, Plus, Search, Pencil, Trash2, X, CheckCircle2, 
   AlertTriangle, Building2, Calendar, FileText, Check, Truck, 
-  PackageCheck, Eye, Star, ArrowRight, ShieldCheck
+  Eye, Star, ArrowRight, ShieldCheck
 } from 'lucide-react';
 import api from '../services/api';
 import { DonMuaHang, YeuCauMuaSam, BaoGia, NhaCungCap } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { formatPRCode } from '../utils/prCode';
 
 interface PurchaseOrdersPageProps {
   onBreadcrumbChange?: (sub?: string, show?: boolean) => void;
@@ -17,8 +18,10 @@ interface PurchaseOrdersPageProps {
 export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadcrumbChange }) => {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [orders, setOrders] = useState<DonMuaHang[]>([]);
+  const [evaluatedOrderIds, setEvaluatedOrderIds] = useState<Set<number>>(new Set());
   const [eligiblePrs, setEligiblePrs] = useState<{ yeuCau: YeuCauMuaSam; baoGia: BaoGia; nhaCungCap: NhaCungCap }[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -39,7 +42,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
 
   useEffect(() => {
     if (onBreadcrumbChange) {
-      onBreadcrumbChange('Đơn mua hàng PO & Nghiệm thu', false);
+      onBreadcrumbChange('Đơn mua hàng & Nghiệm thu', false);
     }
     loadData();
   }, []);
@@ -47,12 +50,26 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
   const loadData = async () => {
     setLoading(true);
     try {
-      const [ordersRes, eligibleRes] = await Promise.all([
+      const [ordersRes, eligibleRes, evaluatedRes] = await Promise.all([
         api.get<DonMuaHang[]>('/don-mua-hang'),
-        api.get<any[]>('/don-mua-hang/eligible-prs').catch(() => ({ data: [] }))
+        api.get<any[]>('/don-mua-hang/eligible-prs').catch(() => ({ data: [] })),
+        api.get<number[]>('/danh-gia/don-hang-da-danh-gia').catch(() => ({ data: [] }))
       ]);
       setOrders(ordersRes.data);
       setEligiblePrs(eligibleRes.data);
+      setEvaluatedOrderIds(new Set(evaluatedRes.data || []));
+
+      const createPrIdParam = searchParams.get('createPrId');
+      if (createPrIdParam) {
+        const targetId = Number(createPrIdParam);
+        const match = (eligibleRes.data || []).find((item: any) => item.yeuCau?.maYeuCau === targetId);
+        if (match) {
+          setSelectedEligiblePrId(targetId);
+          setIsCreateOpen(true);
+        }
+        searchParams.delete('createPrId');
+        setSearchParams(searchParams, { replace: true });
+      }
     } catch (err: any) {
       console.error(err);
       showBanner('error', 'Lỗi tải danh sách đơn mua hàng', err.message);
@@ -80,13 +97,17 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     }
   };
 
-  // KPI Stats
+  // KPI Stats (loại trừ đơn Đã hủy khỏi cam kết chi & minh bạch từng nhóm trạng thái)
   const stats = useMemo(() => {
-    const total = orders.length;
-    const completed = orders.filter(o => o.trangThai === 'DA_NHAN_DU').length;
+    const draft = orders.filter(o => o.trangThai === 'MOI_TAO').length;
     const delivering = orders.filter(o => o.trangThai === 'DANG_GIAO_HANG' || o.trangThai === 'DA_GUI_NCC').length;
-    const totalValue = orders.reduce((sum, o) => sum + (o.tongTien || 0), 0);
-    return { total, completed, delivering, totalValue };
+    const completed = orders.filter(o => o.trangThai === 'DA_NHAN_DU').length;
+    const cancelled = orders.filter(o => o.trangThai === 'DA_HUY').length;
+    const activeCount = orders.length - cancelled;
+    const totalValue = orders
+      .filter(o => o.trangThai !== 'DA_HUY')
+      .reduce((sum, o) => sum + (o.tongTien || 0), 0);
+    return { total: orders.length, activeCount, draft, delivering, completed, cancelled, totalValue };
   }, [orders]);
 
   // Filtered
@@ -96,7 +117,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
       const matchSearch = !q || 
         o.soDonHang.toLowerCase().includes(q) ||
         (o.nhaCungCap?.tenNhaCungCap && o.nhaCungCap.tenNhaCungCap.toLowerCase().includes(q)) ||
-        (o.yeuCauMuaSam && `pr-${String(o.yeuCauMuaSam.maYeuCau).padStart(4, '0')}`.includes(q));
+        (o.yeuCauMuaSam && (formatPRCode(o.yeuCauMuaSam).toLowerCase().includes(q) || `pr-${String(o.yeuCauMuaSam.maYeuCau).padStart(4, '0')}`.includes(q)));
 
       const matchStatus = filterStatus === 'all' || o.trangThai === filterStatus;
       return matchSearch && matchStatus;
@@ -116,13 +137,13 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         maYeuCau: selectedEligiblePrId,
         maNguoiDung: currentUser?.maNguoiDung
       });
-      showBanner('success', 'Lập đơn PO thành công', `Đơn hàng ${res.data.soDonHang} đã được tạo.`);
+      showBanner('success', 'Lập đơn mua hàng thành công', `Đơn hàng ${res.data.soDonHang} đã được tạo.`);
       setIsCreateOpen(false);
       setSelectedEligiblePrId('');
       loadData();
     } catch (err: any) {
       console.error(err);
-      setFormError(err.response?.data || 'Không thể tạo đơn hàng PO.');
+      setFormError(err.response?.data || 'Không thể tạo đơn mua hàng.');
     } finally {
       setSubmitting(false);
     }
@@ -158,6 +179,10 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
   const handleSaveReceiving = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
+    if (newStatus === 'DA_NHAN_DU' && receivingItems.some(it => it.soLuongThucNhan < it.soLuongMua)) {
+      setFormError('Số lượng thực nhận chưa đủ so với số lượng mua, không thể chuyển sang Đã nhận đủ.');
+      return;
+    }
     setFormError(null);
     setSubmitting(true);
 
@@ -170,7 +195,14 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         }))
       });
 
-      showBanner('success', 'Cập nhật trạng thái thành công', `Đơn hàng ${selectedOrder.soDonHang} đã cập nhật sang "${newStatus}".`);
+      const statusLabels: Record<string, string> = {
+        MOI_TAO: 'Mới tạo',
+        DA_GUI_NCC: 'Đã gửi NCC',
+        DANG_GIAO_HANG: 'Đang giao hàng',
+        DA_NHAN_DU: 'Đã nhận đủ',
+        DA_HUY: 'Đã hủy'
+      };
+      showBanner('success', 'Cập nhật trạng thái thành công', `Đơn hàng ${selectedOrder.soDonHang} đã cập nhật sang "${statusLabels[newStatus] || newStatus}".`);
       setIsReceivingModalOpen(false);
       loadData();
     } catch (err: any) {
@@ -178,6 +210,19 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
       setFormError(err.response?.data || 'Không thể cập nhật tiến độ đơn hàng.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // Quick send draft PO to supplier (MOI_TAO -> DA_GUI_NCC)
+  const handleSendToSupplier = async (order: DonMuaHang) => {
+    try {
+      await api.put(`/don-mua-hang/${order.maDonHang}/trang-thai`, {
+        trangThai: 'DA_GUI_NCC'
+      });
+      showBanner('success', 'Đã gửi đơn hàng cho NCC', `Đơn hàng ${order.soDonHang} đã chuyển sang trạng thái Đã gửi NCC.`);
+      loadData();
+    } catch (err: any) {
+      showBanner('error', 'Không thể gửi đơn hàng', err.response?.data || err.message);
     }
   };
 
@@ -218,9 +263,9 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Quản lý Đơn mua hàng (PO) & Nghiệm thu</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Theo dõi hành trình thực hiện hợp đồng mua sắm, giao vận và nghiệm thu số lượng hàng thực nhận vào kho.
+          <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Đơn mua hàng & Nghiệm thu</h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Theo dõi đơn đặt hàng, tiến độ giao vận và nghiệm thu thực nhận
           </p>
         </div>
         <button
@@ -231,31 +276,33 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
           className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg inline-flex items-center gap-2 shadow-xs transition cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>Lập đơn hàng PO</span>
+          <span>Lập đơn mua hàng</span>
         </button>
       </div>
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-slate-500">Tổng số PO</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stats.total}</div>
-          <div className="text-xs text-slate-500 mt-1">Đơn hàng đã ký phát hành</div>
+          <div className="text-xs font-medium text-slate-600">Đơn hàng hiệu lực</div>
+          <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-2">{stats.activeCount}</div>
+          <div className="text-xs text-slate-500 mt-1 tabular-nums">
+            Trên tổng {stats.total} đơn
+          </div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-amber-700">Đang giao vận</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stats.delivering}</div>
-          <div className="text-xs text-amber-600 mt-1">Chờ hàng về đến kho</div>
+          <div className="text-xs font-medium text-slate-600">Đang giao vận</div>
+          <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-2">{stats.delivering}</div>
+          <div className="text-xs text-slate-500 mt-1">Đã gửi NCC / Đang giao</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-emerald-700">Đã nhận đủ hàng</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stats.completed}</div>
-          <div className="text-xs text-emerald-600 mt-1">Nghiệm thu hoàn tất 100%</div>
+          <div className="text-xs font-medium text-slate-600">Đã nhận đủ hàng</div>
+          <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-2">{stats.completed}</div>
+          <div className="text-xs text-slate-500 mt-1">Nghiệm thu hoàn tất</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-indigo-700">Tổng giá trị PO</div>
-          <div className="text-xl font-bold tabular-nums text-indigo-600 mt-2">{formatCurrency(stats.totalValue)}</div>
-          <div className="text-xs text-slate-500 mt-1">Cam kết chi ngân sách</div>
+          <div className="text-xs font-medium text-slate-600">Tổng giá trị cam kết</div>
+          <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-2 whitespace-nowrap">{formatCurrency(stats.totalValue)}</div>
+          <div className="text-xs text-slate-500 mt-1">Không tính đơn đã hủy</div>
         </div>
       </div>
 
@@ -267,7 +314,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Tìm theo mã PO (PO-2026-xxxx), nhà cung cấp, mã PR..."
+              placeholder="Tìm theo số đơn hàng, nhà cung cấp, mã PR"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
@@ -292,10 +339,10 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[1000px] text-left text-sm whitespace-nowrap">
             <thead className="bg-slate-50 text-slate-500 font-medium text-xs border-b border-slate-200">
               <tr>
-                <th className="py-3 px-4">Số đơn hàng (PO)</th>
+                <th className="py-3 px-4">Số đơn hàng</th>
                 <th className="py-3 px-4">Thuộc phiếu PR</th>
                 <th className="py-3 px-4">Nhà cung cấp</th>
                 <th className="py-3 px-4">Ngày đặt</th>
@@ -315,12 +362,26 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                 </tr>
               ) : (
                 filteredOrders.map((po) => {
-                  const prCode = po.yeuCauMuaSam ? `PR-${String(po.yeuCauMuaSam.maYeuCau).padStart(4, '0')}` : '-';
+                  const prCode = formatPRCode(po.yeuCauMuaSam);
                   const isFinished = po.trangThai === 'DA_NHAN_DU';
+                  const isCancelled = po.trangThai === 'DA_HUY';
+                  const isDraft = po.trangThai === 'MOI_TAO';
+                  const canReceive = po.trangThai === 'DA_GUI_NCC' || po.trangThai === 'DANG_GIAO_HANG';
+                  const isEvaluated = evaluatedOrderIds.has(po.maDonHang ?? -1);
+
                   return (
-                    <tr key={po.maDonHang} className="hover:bg-slate-50/75 transition">
+                    <tr
+                      key={po.maDonHang}
+                      className={`transition ${
+                        isCancelled
+                          ? 'bg-slate-50/60 opacity-60 hover:opacity-80'
+                          : 'hover:bg-slate-50/75'
+                      }`}
+                    >
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900 tabular-nums">{po.soDonHang}</div>
+                        <div className={`font-semibold tabular-nums ${isCancelled ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
+                          {po.soDonHang}
+                        </div>
                         <div className="text-xs text-slate-400">Người lập: {po.nguoiLapDon?.hoVaTen || 'Mua hàng'}</div>
                       </td>
                       <td className="py-3.5 px-4">
@@ -329,49 +390,100 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-900">{po.nhaCungCap?.tenNhaCungCap}</div>
-                        <div className="text-xs text-slate-400">MST: {po.nhaCungCap?.maSoThue}</div>
+                        <div className={`font-medium whitespace-normal min-w-[220px] max-w-[320px] ${isCancelled ? 'text-slate-500' : 'text-slate-900'}`}>
+                          {po.nhaCungCap?.tenNhaCungCap}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-600">
                         {formatDate(po.ngayDatHang)}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-semibold text-slate-900 tabular-nums">
+                      <td className={`py-3.5 px-4 text-right font-semibold tabular-nums ${isCancelled ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
                         {formatCurrency(po.tongTien)}
                       </td>
                       <td className="py-3.5 px-4">
                         <StatusBadge status={po.trangThai} />
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          {/* Track / Receive button */}
-                          <button
-                            onClick={() => handleOpenReceiving(po)}
-                            title="Theo dõi & Nghiệm thu hàng"
-                            className="px-2.5 py-1.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 rounded-lg text-xs font-medium transition cursor-pointer flex items-center gap-1.5"
-                          >
-                            <PackageCheck className="w-3.5 h-3.5 text-indigo-600" />
-                            <span>{isFinished ? 'Xem nghiệm thu' : 'Nghiệm thu'}</span>
-                          </button>
+                        <div className="inline-flex items-center gap-1.5 justify-end">
+                          {/* MOI_TAO: Gửi NCC + Xóa (không cho Nghiệm thu khi chưa giao) */}
+                          {isDraft && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleSendToSupplier(po)}
+                                title="Phát hành và gửi đơn đặt hàng cho nhà cung cấp"
+                                className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <Truck className="w-3.5 h-3.5" />
+                                <span>Gửi NCC</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteConfirmOrder(po)}
+                                title="Xóa đơn hàng mới tạo"
+                                className="px-2.5 py-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Xóa</span>
+                              </button>
+                            </>
+                          )}
 
-                          {/* Rate supplier if finished */}
-                          {isFinished && (
+                          {/* DA_GUI_NCC / DANG_GIAO_HANG: Mở Nghiệm thu */}
+                          {canReceive && (
                             <button
-                              onClick={() => navigate(`/xep-hang-ncc?supplierId=${po.nhaCungCap?.maNhaCungCap}`)}
-                              title="Đánh giá nhà cung cấp cho đơn này"
-                              className="p-1.5 text-amber-500 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                              type="button"
+                              onClick={() => handleOpenReceiving(po)}
+                              title="Cập nhật giao vận & Nghiệm thu hàng hóa"
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1"
                             >
-                              <Star className="w-4 h-4 fill-amber-400" />
+                              <span>Nghiệm thu</span>
                             </button>
                           )}
 
-                          {/* Delete if MOI_TAO */}
-                          {po.trangThai === 'MOI_TAO' && (
+                          {/* DA_NHAN_DU: Xem nghiệm thu + Đánh giá NCC có nhãn rõ ràng */}
+                          {isFinished && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenReceiving(po)}
+                                title="Xem biên bản nghiệm thu đơn hàng"
+                                className="px-2.5 py-1.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <span>Xem nghiệm thu</span>
+                              </button>
+                              {isEvaluated ? (
+                                <span
+                                  title="Bạn đã đánh giá nhà cung cấp cho đơn hàng này"
+                                  className="px-2.5 py-1.5 bg-slate-50 text-slate-400 border border-slate-200 rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-default"
+                                >
+                                  <Star className="w-3.5 h-3.5 fill-slate-300 text-slate-300" />
+                                  <span>Đã đánh giá</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/xep-hang-ncc?supplierId=${po.nhaCungCap?.maNhaCungCap}&orderId=${po.maDonHang}`)}
+                                  title="Đánh giá chất lượng nhà cung cấp cho đơn hàng này"
+                                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                                  <span>Đánh giá NCC</span>
+                                </button>
+                              )}
+                            </>
+                          )}
+
+                          {/* DA_HUY: Chỉ xem chi tiết, không có nút Nghiệm thu */}
+                          {isCancelled && (
                             <button
-                              onClick={() => setDeleteConfirmOrder(po)}
-                              title="Xóa đơn hàng mới tạo"
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                              type="button"
+                              onClick={() => handleOpenReceiving(po)}
+                              title="Xem thông tin đơn hàng đã hủy"
+                              className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Xem chi tiết</span>
                             </button>
                           )}
                         </div>
@@ -427,7 +539,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                       >
                         <div>
                           <div className="font-semibold text-sm text-slate-900">
-                            PR-{String(item.yeuCau.maYeuCau).padStart(4, '0')} - {item.yeuCau.tieuDe || 'Phiếu yêu cầu'}
+                            {formatPRCode(item.yeuCau)} - {item.yeuCau.tieuDe || 'Phiếu yêu cầu'}
                           </div>
                           <div className="text-xs text-slate-500 mt-0.5">
                             NCC trúng thầu: <strong>{item.nhaCungCap?.tenNhaCungCap}</strong>
@@ -504,9 +616,13 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                     onChange={(e) => setNewStatus(e.target.value)}
                     className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
-                    <option value="MOI_TAO">Mới tạo</option>
-                    <option value="DA_GUI_NCC">Đã gửi NCC</option>
-                    <option value="DANG_GIAO_HANG">Đang giao hàng</option>
+                    {selectedOrder.trangThai === 'MOI_TAO' && <option value="MOI_TAO">Mới tạo</option>}
+                    {(selectedOrder.trangThai === 'MOI_TAO' || selectedOrder.trangThai === 'DA_GUI_NCC') && (
+                      <option value="DA_GUI_NCC">Đã gửi NCC</option>
+                    )}
+                    {(selectedOrder.trangThai === 'DA_GUI_NCC' || selectedOrder.trangThai === 'DANG_GIAO_HANG') && (
+                      <option value="DANG_GIAO_HANG">Đang giao hàng</option>
+                    )}
                     <option value="DA_NHAN_DU">Đã nhận đủ (Nghiệm thu hoàn tất)</option>
                     <option value="DA_HUY">Đã hủy</option>
                   </select>

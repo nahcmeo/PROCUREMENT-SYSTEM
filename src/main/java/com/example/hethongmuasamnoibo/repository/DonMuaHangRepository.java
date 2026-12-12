@@ -10,6 +10,8 @@ import java.util.List;
 public interface DonMuaHangRepository extends JpaRepository<DonMuaHang, Long> {
     List<DonMuaHang> findAllByOrderByNgayDatHangDesc();
     boolean existsByYeuCauMuaSam_MaYeuCau(Long maYeuCau);
+    boolean existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(Long maYeuCau, String trangThai);
     boolean existsByNhaCungCap_MaNhaCungCap(Long maNhaCungCap);
     boolean existsByBaoGia_MaBaoGia(Long maBaoGia);
+    boolean existsByBaoGia_MaBaoGiaAndTrangThaiNot(Long maBaoGia, String trangThai);
 }

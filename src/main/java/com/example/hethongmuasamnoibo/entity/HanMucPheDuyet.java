@@ -23,6 +23,9 @@ public class HanMucPheDuyet implements Serializable {
     @JoinColumn(name = "ma_vai_tro", nullable = false)
     private VaiTro vaiTro;
 
+    @Column(name = "phong_ban", length = 100)
+    private String phongBan;
+
     public HanMucPheDuyet() {}
 
     public Long getMaHanMuc() {
@@ -55,5 +58,13 @@ public class HanMucPheDuyet implements Serializable {
 
     public void setVaiTro(VaiTro vaiTro) {
         this.vaiTro = vaiTro;
+    }
+
+    public String getPhongBan() {
+        return phongBan;
+    }
+
+    public void setPhongBan(String phongBan) {
+        this.phongBan = phongBan;
     }
 }

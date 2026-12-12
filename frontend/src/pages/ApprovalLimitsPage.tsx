@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, Pencil, CheckCircle2, AlertTriangle, X, Info, 
-  ArrowRight, ShieldAlert, SlidersHorizontal, DollarSign
+  ShieldCheck, Pencil, CheckCircle2, AlertTriangle, X, Plus, Trash2
 } from 'lucide-react';
 import api from '../services/api';
 import { HanMucPheDuyet } from '../types';
@@ -12,8 +11,11 @@ interface ApprovalLimitsPageProps {
 
 export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadcrumbChange }) => {
   const [limits, setLimits] = useState<HanMucPheDuyet[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [editingLimit, setEditingLimit] = useState<HanMucPheDuyet | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  const [deptInput, setDeptInput] = useState<string>('');
   const [minInput, setMinInput] = useState<string>('');
   const [maxInput, setMaxInput] = useState<string>('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -30,8 +32,21 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await api.get<HanMucPheDuyet[]>('/han-muc');
+      const [res, usersRes] = await Promise.all([
+        api.get<HanMucPheDuyet[]>('/han-muc'),
+        api.get<any[]>('/nguoi-dung').catch(() => ({ data: [] }))
+      ]);
       setLimits(res.data);
+      if (Array.isArray(usersRes.data)) {
+        const depts = Array.from(
+          new Set(
+            usersRes.data
+              .map((u: any) => (u.phongBan || '').trim())
+              .filter((d: string) => d && !d.toLowerCase().includes('giám đốc'))
+          )
+        ).sort();
+        setDepartments(depts);
+      }
     } catch (err: any) {
       console.error(err);
       showBanner('error', 'Lỗi tải dữ liệu hạn mức', err.message);
@@ -54,6 +69,54 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
     setMinInput(String(hm.soTienToiThieu));
     setMaxInput(String(hm.soTienToiDa));
     setFormError(null);
+  };
+
+  const handleOpenCreate = () => {
+    setDeptInput('');
+    setMinInput('0');
+    setMaxInput('50000000');
+    setFormError(null);
+    setIsCreateOpen(true);
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deptInput.trim()) {
+      setFormError('Vui lòng nhập tên phòng ban.');
+      return;
+    }
+    const min = parseFloat(minInput);
+    const max = parseFloat(maxInput);
+    if (isNaN(min) || min < 0 || isNaN(max) || max <= 0 || max < min) {
+      setFormError('Vui lòng nhập hạn mức hợp lệ.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post('/han-muc', {
+        maVaiTro: 'TRUONG_PHONG',
+        phongBan: deptInput.trim(),
+        soTienToiThieu: min,
+        soTienToiDa: max
+      });
+      showBanner('success', 'Thêm hạn mức thành công', `Đã tạo hạn mức cho Trưởng phòng ${deptInput.trim()}`);
+      setIsCreateOpen(false);
+      loadData();
+    } catch (err: any) {
+      setFormError(err.response?.data || 'Không thể tạo hạn mức');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (hm: HanMucPheDuyet) => {
+    try {
+      await api.delete(`/han-muc/${hm.maHanMuc}`);
+      showBanner('success', 'Đã xóa hạn mức', `Đã xóa hạn mức riêng của ${hm.phongBan}`);
+      loadData();
+    } catch (err: any) {
+      showBanner('error', 'Không thể xóa hạn mức', err.response?.data || err.message);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -113,55 +176,20 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
       )}
 
       {/* Header */}
-      <div>
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-          <span>Hệ thống kiểm soát thẩm quyền 2 cấp tuần tự</span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Cài đặt hạn mức phê duyệt</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Thiết lập ngưỡng ngân sách thẩm quyền phê duyệt phiếu yêu cầu mua sắm cho từng cấp quản lý và phòng ban.
+          </p>
         </div>
-        <h1 className="text-2xl font-bold text-slate-900">Cài đặt hạn mức phê duyệt</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Thiết lập ngưỡng ngân sách thẩm quyền phê duyệt phiếu yêu cầu mua sắm cho từng cấp quản lý (2 cấp tuần tự).
-        </p>
-      </div>
-
-      {/* Dải phổ hạn mức trực quan (Horizon Barometer) */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
-            <span>Phổ phân cấp hạn mức ngân sách</span>
-          </div>
-          <span className="text-xs text-slate-500">
-            Ngưỡng chuyển tiếp tự động lên Cấp 2: <strong className="text-indigo-600 font-bold tabular-nums">50.000.000 ₫</strong>
-          </span>
-        </div>
-
-        {/* Spectrum Bar */}
-        <div className="relative pt-6 pb-2">
-          <div className="h-3.5 w-full bg-slate-100 rounded-full flex overflow-hidden p-0.5 border border-slate-200">
-            <div className="h-full rounded-l-full bg-emerald-500 transition-all duration-300 relative" style={{ width: '35%' }} title="Vùng Cấp 1 (≤ 50 triệu)">
-              <div className="absolute inset-0 bg-white/20 animate-pulse" />
-            </div>
-            <div className="h-full rounded-r-full bg-indigo-600 transition-all duration-300 relative" style={{ width: '65%' }} title="Vùng Cấp 2 (> 50 triệu)">
-              <div className="absolute inset-0 bg-white/10" />
-            </div>
-          </div>
-
-          {/* Threshold Pin */}
-          <div className="absolute top-0.5 left-[35%] -translate-x-1/2 flex flex-col items-center">
-            <div className="px-2 py-0.5 bg-slate-900 text-white rounded text-xs font-bold shadow-sm whitespace-nowrap tabular-nums">
-              50 Triệu ₫
-            </div>
-            <div className="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5" />
-          </div>
-
-          <div className="flex justify-between items-center text-xs text-slate-600 pt-2 font-medium">
-            <span className="text-emerald-700 font-semibold">0 ₫</span>
-            <span className="text-emerald-600 font-medium hidden sm:inline">Vùng Cấp 1 (Trưởng phòng duyệt xong là hoàn tất)</span>
-            <span className="text-indigo-600 font-medium hidden sm:inline">Vùng Cấp 2 (Tự động chuyển tiếp Giám đốc duyệt)</span>
-            <span className="text-indigo-700 font-semibold">Không giới hạn</span>
-          </div>
-        </div>
+        <button
+          onClick={handleOpenCreate}
+          className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg inline-flex items-center gap-2 shadow-xs transition cursor-pointer self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Thêm hạn mức phòng ban</span>
+        </button>
       </div>
 
       {/* Limits Grid */}
@@ -181,40 +209,52 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
                 <div className={`absolute top-0 left-0 right-0 h-1.5 ${isDirector ? 'bg-indigo-600' : 'bg-emerald-500'}`} />
 
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
                       isDirector ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
                     }`}>
-                      {isDirector ? 'Cấp 2 (NPD2)' : 'Cấp 1 (NPD1)'}
+                      {isDirector ? 'Ban Giám Đốc (Toàn công ty)' : (hm.phongBan || 'Trưởng phòng (Mặc định)')}
                     </span>
-                    <button
-                      onClick={() => handleOpenEdit(hm)}
-                      className="px-2.5 py-1 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1.5"
-                      title="Chỉnh sửa hạn mức"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      <span>Chỉnh sửa</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleOpenEdit(hm)}
+                        className="px-2.5 py-1 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1.5"
+                        title="Chỉnh sửa hạn mức"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Chỉnh sửa</span>
+                      </button>
+                      {!isDirector && hm.phongBan && (
+                        <button
+                          onClick={() => handleDelete(hm)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition cursor-pointer"
+                          title="Xóa hạn mức phòng ban này"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <h3 className="text-lg font-bold text-slate-900 mt-3">{hm.vaiTro?.tenVaiTro}</h3>
-                  <p className="text-xs text-slate-500 mt-1">{hm.vaiTro?.moTa || 'Phê duyệt phiếu yêu cầu theo hạn mức được giao'}</p>
+                  <h3 className="text-lg font-semibold text-slate-900 mt-3">
+                    {isDirector ? 'Giám đốc' : `Trưởng phòng${hm.phongBan ? ` · ${hm.phongBan}` : ' (Mặc định)'}`}
+                  </h3>
 
                   <div className="mt-5 bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span>Phạm vi thẩm quyền:</span>
-                      <span className="font-semibold text-slate-800">
-                        {isDirector ? 'Từ trên 50 triệu trở lên' : 'Dưới hoặc bằng 50 triệu'}
-                      </span>
-                    </div>
-                    <div className="h-px bg-slate-200" />
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span>Mức tối thiểu:</span>
-                      <span className="font-semibold text-slate-900 text-sm tabular-nums">{formatCurrency(hm.soTienToiThieu)}</span>
-                    </div>
+                    {isDirector ? (
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span>Điều kiện duyệt:</span>
+                        <span className="font-semibold text-slate-900 text-xs">Vượt hạn mức Trưởng phòng</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span>Mức tối thiểu:</span>
+                        <span className="font-semibold text-slate-900 text-sm tabular-nums">{formatCurrency(hm.soTienToiThieu)}</span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-xs text-slate-500">
                       <span>Mức tối đa:</span>
-                      <span className="font-bold text-indigo-600 text-base tabular-nums">{formatCurrency(hm.soTienToiDa)}</span>
+                      <span className="font-semibold text-indigo-600 text-base tabular-nums">{formatCurrency(hm.soTienToiDa)}</span>
                     </div>
                   </div>
                 </div>
@@ -233,6 +273,105 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
           })
         )}
       </div>
+
+      {/* Create Department Limit Modal */}
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <h2 className="text-base font-semibold text-slate-900">
+                Thêm hạn mức Trưởng phòng theo phòng ban
+              </h2>
+              <button
+                onClick={() => setIsCreateOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreate} className="p-6 space-y-4">
+              {formError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Phòng ban *
+                </label>
+                {departments.length > 0 ? (
+                  <select
+                    value={deptInput}
+                    onChange={(e) => setDeptInput(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                  >
+                    <option value="">-- Chọn phòng ban --</option>
+                    {departments
+                      .filter(d => !limits.some(l => l.vaiTro?.maVaiTro === 'TRUONG_PHONG' && (l.phongBan || '').trim().toLowerCase() === d.toLowerCase()))
+                      .map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={deptInput}
+                    onChange={(e) => setDeptInput(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    placeholder="Ví dụ: Phòng Marketing, Phòng CNTT"
+                  />
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Số tiền tối thiểu (VNĐ) *
+                </label>
+                <input
+                  type="number"
+                  step="1000"
+                  value={minInput}
+                  onChange={(e) => setMinInput(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Số tiền tối đa (VNĐ) *
+                </label>
+                <input
+                  type="number"
+                  step="1000000"
+                  value={maxInput}
+                  onChange={(e) => setMaxInput(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(false)}
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-xs transition cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? 'Đang lưu...' : 'Thêm hạn mức'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       {editingLimit && (

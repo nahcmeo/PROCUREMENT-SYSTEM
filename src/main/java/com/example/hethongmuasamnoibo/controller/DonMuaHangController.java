@@ -82,8 +82,8 @@ public class DonMuaHangController {
 
         for (YeuCauMuaSam pr : allPrs) {
             if ("DA_CHON_NCC".equalsIgnoreCase(pr.getTrangThai()) || "DA_DUYET".equalsIgnoreCase(pr.getTrangThai())) {
-                boolean hasPo = donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCau(pr.getMaYeuCau());
-                if (!hasPo) {
+                boolean hasActivePo = donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(pr.getMaYeuCau(), "DA_HUY");
+                if (!hasActivePo) {
                     List<BaoGia> quotes = baoGiaRepository.findByYeuCauMuaSam_MaYeuCau(pr.getMaYeuCau());
                     BaoGia chosenQuote = quotes.stream().filter(bg -> Boolean.TRUE.equals(bg.getDuocLuaChon())).findFirst().orElse(null);
 
@@ -114,7 +114,7 @@ public class DonMuaHangController {
         if (prOpt.isEmpty()) return ResponseEntity.badRequest().body("Phiếu yêu cầu mua sắm không tồn tại");
         YeuCauMuaSam pr = prOpt.get();
 
-        if (donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCau(prId)) {
+        if (donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(prId, "DA_HUY")) {
             return ResponseEntity.badRequest().body("Phiếu đề nghị mua sắm này đã được lập đơn đặt hàng");
         }
 
@@ -129,9 +129,14 @@ public class DonMuaHangController {
         NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
         if (user == null) user = nguoiDungRepository.findAll().stream().findFirst().orElse(null);
 
-        // Sinh số đơn hàng tự động
-        long nextId = donMuaHangRepository.count() + 1;
-        String soDonHang = "PO-2026-" + String.format("%04d", nextId);
+        // Sinh số đơn hàng không trùng lặp ngay cả khi đã xóa đơn nháp trước đó
+        long maxId = donMuaHangRepository.findAll().stream()
+                .map(DonMuaHang::getMaDonHang)
+                .filter(Objects::nonNull)
+                .mapToLong(Long::longValue)
+                .max()
+                .orElse(0L);
+        String soDonHang = "PO-" + LocalDateTime.now().getYear() + "-" + String.format("%04d", maxId + 1);
 
         DonMuaHang po = new DonMuaHang();
         po.setSoDonHang(soDonHang);
@@ -164,7 +169,13 @@ public class DonMuaHangController {
         }
 
         savedPo.setTongTien(total);
-        return ResponseEntity.ok(donMuaHangRepository.save(savedPo));
+        DonMuaHang finalPo = donMuaHangRepository.save(savedPo);
+
+        // Chuyển PR liên kết sang trạng thái DANG_MUA khi đã lập PO
+        pr.setTrangThai("DANG_MUA");
+        yeuCauMuaSamRepository.save(pr);
+
+        return ResponseEntity.ok(finalPo);
     }
 
     // 5. Sửa đơn hàng (chỉ khi MOI_TAO)
@@ -219,6 +230,7 @@ public class DonMuaHangController {
 
     // 6. Xóa đơn hàng (chỉ khi MOI_TAO)
     @DeleteMapping("/{id}")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> delete(@PathVariable Long id) {
         Optional<DonMuaHang> opt = donMuaHangRepository.findById(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
@@ -228,9 +240,16 @@ public class DonMuaHangController {
             return ResponseEntity.badRequest().body("Không thể xóa đơn hàng đã được xử lý (chỉ được xóa khi Mới tạo)");
         }
 
+        YeuCauMuaSam linkedPr = po.getYeuCauMuaSam();
         List<ChiTietDonMuaHang> items = chiTietDonMuaHangRepository.findByDonMuaHang_MaDonHang(id);
         chiTietDonMuaHangRepository.deleteAll(items);
         donMuaHangRepository.delete(po);
+
+        // Trả PR về DA_CHON_NCC để có thể lập lại PO hoặc chọn lại NCC
+        if (linkedPr != null && "DANG_MUA".equalsIgnoreCase(linkedPr.getTrangThai())) {
+            linkedPr.setTrangThai("DA_CHON_NCC");
+            yeuCauMuaSamRepository.save(linkedPr);
+        }
         return ResponseEntity.ok("Xóa đơn đặt hàng thành công");
     }
 
@@ -259,17 +278,28 @@ public class DonMuaHangController {
                 if (it.containsKey("maChiTietDonHang") && it.containsKey("soLuongThucNhan")) {
                     Long ctId = Long.valueOf(it.get("maChiTietDonHang").toString());
                     Integer receivedQty = Integer.valueOf(it.get("soLuongThucNhan").toString());
+                    if (receivedQty < 0) {
+                        return ResponseEntity.badRequest().body("Số lượng thực nhận không được âm");
+                    }
 
-                    chiTietDonMuaHangRepository.findById(ctId).ifPresent(ct -> {
+                    Optional<ChiTietDonMuaHang> ctOpt = chiTietDonMuaHangRepository.findById(ctId);
+                    if (ctOpt.isPresent()) {
+                        ChiTietDonMuaHang ct = ctOpt.get();
+                        if (ct.getSoLuongMua() != null && receivedQty > ct.getSoLuongMua()) {
+                            return ResponseEntity.badRequest().body("Số lượng thực nhận không được vượt quá số lượng đặt mua");
+                        }
                         ct.setSoLuongThucNhan(receivedQty);
                         chiTietDonMuaHangRepository.save(ct);
-                    });
+                    }
                 }
             }
         }
 
-        // Nếu chuyển sang ĐÃ NHẬN ĐỦ -> Kiểm tra số lượng thực nhận
+        // Nếu chuyển sang ĐÃ NHẬN ĐỦ -> Không cho nghiệm thu trực tiếp từ MOI_TAO và kiểm tra số lượng thực nhận
         if ("DA_NHAN_DU".equalsIgnoreCase(newStatus)) {
+            if ("MOI_TAO".equalsIgnoreCase(po.getTrangThai())) {
+                return ResponseEntity.badRequest().body("Đơn hàng mới tạo chưa được gửi nhà cung cấp / giao hàng, không thể nghiệm thu trực tiếp");
+            }
             List<ChiTietDonMuaHang> items = chiTietDonMuaHangRepository.findByDonMuaHang_MaDonHang(id);
             for (ChiTietDonMuaHang it : items) {
                 if (it.getSoLuongThucNhan() == null || it.getSoLuongThucNhan() < it.getSoLuongMua()) {
@@ -282,6 +312,22 @@ public class DonMuaHangController {
                 YeuCauMuaSam pr = po.getYeuCauMuaSam();
                 pr.setTrangThai("DA_HOAN_THANH");
                 yeuCauMuaSamRepository.save(pr);
+            }
+        } else if ("DA_HUY".equalsIgnoreCase(newStatus)) {
+            // Khi hủy PO, trả PR liên kết về CHO_BAO_GIA và reset cờ chọn NCC để có thể chọn lại NCC hoặc lập PO mới
+            if (po.getYeuCauMuaSam() != null) {
+                YeuCauMuaSam pr = po.getYeuCauMuaSam();
+                if ("DANG_MUA".equalsIgnoreCase(pr.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(pr.getTrangThai())) {
+                    pr.setTrangThai("CHO_BAO_GIA");
+                    yeuCauMuaSamRepository.save(pr);
+                }
+                List<BaoGia> quotes = baoGiaRepository.findByYeuCauMuaSam_MaYeuCau(pr.getMaYeuCau());
+                for (BaoGia bg : quotes) {
+                    if (Boolean.TRUE.equals(bg.getDuocLuaChon())) {
+                        bg.setDuocLuaChon(false);
+                        baoGiaRepository.save(bg);
+                    }
+                }
             }
         }
 

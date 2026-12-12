@@ -118,11 +118,27 @@ public class BaoGiaController {
             return ResponseEntity.badRequest().body("Phiếu đề nghị mua sắm phải ở trạng thái đã được phê duyệt");
         }
 
+        if (donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(prId, "DA_HUY")) {
+            return ResponseEntity.badRequest().body("Phiếu này đã lập đơn mua hàng (PO), không thể thêm báo giá mới");
+        }
+
         Optional<NhaCungCap> nccOpt = nhaCungCapRepository.findById(nccId);
         if (nccOpt.isEmpty()) return ResponseEntity.badRequest().body("Nhà cung cấp không tồn tại");
 
         if (baoGiaRepository.existsByYeuCauMuaSam_MaYeuCauAndNhaCungCap_MaNhaCungCap(prId, nccId)) {
             return ResponseEntity.badRequest().body("Nhà cung cấp đã có báo giá cho yêu cầu này");
+        }
+
+        List<Map<String, Object>> items = (List<Map<String, Object>>) req.get("chiTietList");
+        if (items == null || items.isEmpty()) {
+            return ResponseEntity.badRequest().body("Danh sách sản phẩm báo giá không được để trống");
+        }
+        for (Map<String, Object> it : items) {
+            Integer qty = it.get("soLuong") != null ? Integer.valueOf(it.get("soLuong").toString()) : 0;
+            BigDecimal price = it.get("donGiaChao") != null ? new BigDecimal(it.get("donGiaChao").toString()) : BigDecimal.ZERO;
+            if (qty <= 0 || price.compareTo(BigDecimal.ZERO) <= 0) {
+                return ResponseEntity.badRequest().body("Số lượng và đơn giá chào phải lớn hơn 0");
+            }
         }
 
         NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
@@ -139,30 +155,23 @@ public class BaoGiaController {
         BaoGia savedBg = baoGiaRepository.save(bg);
 
         BigDecimal total = BigDecimal.ZERO;
-        List<Map<String, Object>> items = (List<Map<String, Object>>) req.get("chiTietList");
-        if (items != null) {
-            for (Map<String, Object> it : items) {
-                Long prodId = Long.valueOf(it.get("maSanPham").toString());
-                Integer qty = Integer.valueOf(it.get("soLuong").toString());
-                BigDecimal price = new BigDecimal(it.get("donGiaChao").toString());
+        for (Map<String, Object> it : items) {
+            Long prodId = Long.valueOf(it.get("maSanPham").toString());
+            Integer qty = Integer.valueOf(it.get("soLuong").toString());
+            BigDecimal price = new BigDecimal(it.get("donGiaChao").toString());
 
-                if (qty <= 0 || price.compareTo(BigDecimal.ZERO) <= 0) {
-                    return ResponseEntity.badRequest().body("Số lượng và đơn giá chào phải lớn hơn 0");
-                }
+            SanPham sp = sanPhamRepository.findById(prodId).orElse(null);
+            if (sp != null) {
+                ChiTietBaoGia ct = new ChiTietBaoGia();
+                ct.setBaoGia(savedBg);
+                ct.setSanPham(sp);
+                ct.setSoLuong(qty);
+                ct.setDonGiaChao(price);
+                BigDecimal subtotal = price.multiply(BigDecimal.valueOf(qty));
+                ct.setThanhTien(subtotal);
+                chiTietBaoGiaRepository.save(ct);
 
-                SanPham sp = sanPhamRepository.findById(prodId).orElse(null);
-                if (sp != null) {
-                    ChiTietBaoGia ct = new ChiTietBaoGia();
-                    ct.setBaoGia(savedBg);
-                    ct.setSanPham(sp);
-                    ct.setSoLuong(qty);
-                    ct.setDonGiaChao(price);
-                    BigDecimal subtotal = price.multiply(BigDecimal.valueOf(qty));
-                    ct.setThanhTien(subtotal);
-                    chiTietBaoGiaRepository.save(ct);
-
-                    total = total.add(subtotal);
-                }
+                total = total.add(subtotal);
             }
         }
 
@@ -186,8 +195,10 @@ public class BaoGiaController {
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
 
         BaoGia bg = opt.get();
-        if (Boolean.TRUE.equals(bg.getDuocLuaChon()) || donMuaHangRepository.existsByBaoGia_MaBaoGia(id)) {
-            return ResponseEntity.badRequest().body("Không thể chỉnh sửa báo giá đã được lựa chọn");
+        Long prId = bg.getYeuCauMuaSam() != null ? bg.getYeuCauMuaSam().getMaYeuCau() : null;
+        if (donMuaHangRepository.existsByBaoGia_MaBaoGiaAndTrangThaiNot(id, "DA_HUY")
+                || (prId != null && donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(prId, "DA_HUY"))) {
+            return ResponseEntity.badRequest().body("Không thể chỉnh sửa báo giá vì phiếu đã lập đơn mua hàng (PO)");
         }
 
         if (req.containsKey("chiTietList")) {
@@ -234,8 +245,10 @@ public class BaoGiaController {
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
 
         BaoGia bg = opt.get();
-        if (Boolean.TRUE.equals(bg.getDuocLuaChon()) || donMuaHangRepository.existsByBaoGia_MaBaoGia(id)) {
-            return ResponseEntity.badRequest().body("Không thể xóa báo giá đã được xử lý hoặc đã được lựa chọn");
+        Long prId = bg.getYeuCauMuaSam() != null ? bg.getYeuCauMuaSam().getMaYeuCau() : null;
+        if (donMuaHangRepository.existsByBaoGia_MaBaoGiaAndTrangThaiNot(id, "DA_HUY")
+                || (prId != null && donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(prId, "DA_HUY"))) {
+            return ResponseEntity.badRequest().body("Không thể xóa báo giá vì phiếu đã lập đơn mua hàng (PO)");
         }
 
         List<ChiTietBaoGia> items = chiTietBaoGiaRepository.findByBaoGia_MaBaoGia(id);
@@ -253,6 +266,10 @@ public class BaoGiaController {
 
         BaoGia target = opt.get();
         Long prId = target.getYeuCauMuaSam().getMaYeuCau();
+
+        if (donMuaHangRepository.existsByYeuCauMuaSam_MaYeuCauAndTrangThaiNot(prId, "DA_HUY")) {
+            return ResponseEntity.badRequest().body("Phiếu này đã lập đơn mua hàng (PO), không thể thay đổi nhà cung cấp");
+        }
 
         // Bỏ chọn tất cả báo giá khác của cùng PR
         List<BaoGia> allQuotesOfPr = baoGiaRepository.findByYeuCauMuaSam_MaYeuCau(prId);

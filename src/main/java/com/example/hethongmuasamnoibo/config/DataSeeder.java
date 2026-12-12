@@ -62,6 +62,13 @@ public class DataSeeder implements CommandLineRunner {
             seedRolesAndUsers();
             seedCategoriesAndProducts();
             seedSuppliers();
+        } else {
+            vaiTroRepository.findAll().forEach(vt -> {
+                if (vt.getTenVaiTro() != null && vt.getTenVaiTro().contains("(Người duyệt cấp")) {
+                    vt.setTenVaiTro(vt.getTenVaiTro().replaceAll("\\s*\\(Người duyệt cấp [12]\\)\\s*", "").trim());
+                    vaiTroRepository.save(vt);
+                }
+            });
         }
         if (yeuCauMuaSamRepository.count() == 0) {
             seedPurchaseRequests();
@@ -73,8 +80,8 @@ public class DataSeeder implements CommandLineRunner {
         // 1. Vai trò
         VaiTro rAdmin = vaiTroRepository.save(new VaiTro("ADMIN", "Quản trị viên", "Toàn quyền hệ thống"));
         VaiTro rYeuCau = vaiTroRepository.save(new VaiTro("NHAN_VIEN_YEU_CAU", "Nhân viên yêu cầu", "Lập và theo dõi PR"));
-        VaiTro rTruongPhong = vaiTroRepository.save(new VaiTro("TRUONG_PHONG", "Trưởng phòng (Người duyệt cấp 1)", "Duyệt yêu cầu dưới 50 triệu"));
-        VaiTro rGiamDoc = vaiTroRepository.save(new VaiTro("GIAM_DOC", "Giám đốc (Người duyệt cấp 2)", "Duyệt yêu cầu từ 50 triệu trở lên"));
+        VaiTro rTruongPhong = vaiTroRepository.save(new VaiTro("TRUONG_PHONG", "Trưởng phòng", "Duyệt yêu cầu dưới 50 triệu"));
+        VaiTro rGiamDoc = vaiTroRepository.save(new VaiTro("GIAM_DOC", "Giám đốc", "Duyệt yêu cầu từ 50 triệu trở lên"));
         VaiTro rMuaHang = vaiTroRepository.save(new VaiTro("NHAN_VIEN_MUA_HANG", "Nhân viên Mua hàng", "RFQ, Báo giá, Chốt NCC, Lập PO"));
 
         // 2. Hạn mức

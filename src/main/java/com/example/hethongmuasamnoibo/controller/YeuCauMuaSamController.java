@@ -59,17 +59,25 @@ public class YeuCauMuaSamController {
         return sp;
     }
 
-    // 1. Danh sách Yêu cầu mua sắm (hỗ trợ tìm kiếm, lọc trạng thái & lọc theo nhân viên)
+    // 1. Danh sách Yêu cầu mua sắm (hỗ trợ tìm kiếm, lọc trạng thái, lọc theo nhân viên & lọc theo phòng ban)
     @GetMapping
     public ResponseEntity<List<YeuCauMuaSam>> getAll(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Long maNguoiDung) {
+            @RequestParam(required = false) Long maNguoiDung,
+            @RequestParam(required = false) String phongBan) {
 
         List<YeuCauMuaSam> list = yeuCauMuaSamRepository.findAllByOrderByNgayTaoDesc();
 
         if (maNguoiDung != null) {
             list = list.stream().filter(pr -> pr.getNguoiYeuCau() != null && pr.getNguoiYeuCau().getMaNguoiDung().equals(maNguoiDung)).toList();
+        }
+
+        if (phongBan != null && !phongBan.trim().isEmpty()) {
+            String dept = phongBan.trim();
+            list = list.stream().filter(pr -> pr.getNguoiYeuCau() != null
+                    && pr.getNguoiYeuCau().getPhongBan() != null
+                    && pr.getNguoiYeuCau().getPhongBan().trim().equalsIgnoreCase(dept)).toList();
         }
 
         if (status != null && !status.isEmpty() && !status.equalsIgnoreCase("all")) {
@@ -88,19 +96,27 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(list);
     }
 
-    // 2. Thống kê 4 chỉ số KPI cho Header theo đúng wireframe Figma
+    // 2. Thống kê các chỉ số KPI cho Header
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getStats() {
+    public ResponseEntity<Map<String, Object>> getStats(@RequestParam(required = false) Long maNguoiDung) {
         List<YeuCauMuaSam> all = yeuCauMuaSamRepository.findAll();
 
+        if (maNguoiDung != null) {
+            all = all.stream().filter(pr -> pr.getNguoiYeuCau() != null && pr.getNguoiYeuCau().getMaNguoiDung().equals(maNguoiDung)).toList();
+        }
+
         long totalCount = all.size();
-        long pendingCount = all.stream().filter(pr -> "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai())).count();
-        // TODO: Thẻ "Hoàn tất phê duyệt" đang đếm cả NPD1 và NPD2 đã duyệt. Cần quyết định tách riêng hay gộp.
+        long pendingCount = all.stream().filter(pr -> "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai()) || "CHO_DUYET_CAP_2".equalsIgnoreCase(pr.getTrangThai())).count();
         long approvedCount = all.stream().filter(pr -> "DA_DUYET".equalsIgnoreCase(pr.getTrangThai())).count();
-        long processingCount = all.stream().filter(pr -> "CHO_BAO_GIA".equalsIgnoreCase(pr.getTrangThai()) || "DANG_MUA".equalsIgnoreCase(pr.getTrangThai())).count();
+        long processingCount = all.stream().filter(pr -> "CHO_BAO_GIA".equalsIgnoreCase(pr.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(pr.getTrangThai()) || "DA_HOAN_THANH".equalsIgnoreCase(pr.getTrangThai()) || "DANG_MUA".equalsIgnoreCase(pr.getTrangThai())).count();
+        long rejectedCount = all.stream().filter(pr -> "TU_CHOI".equalsIgnoreCase(pr.getTrangThai())).count();
+
+        BigDecimal totalAmount = all.stream()
+                .map(YeuCauMuaSam::getTongTienDuKien)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal pendingAmount = all.stream()
-                .filter(pr -> "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai()))
+                .filter(pr -> "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai()) || "CHO_DUYET_CAP_2".equalsIgnoreCase(pr.getTrangThai()))
                 .map(YeuCauMuaSam::getTongTienDuKien)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -110,18 +126,26 @@ public class YeuCauMuaSamController {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal processingAmount = all.stream()
-                .filter(pr -> "CHO_BAO_GIA".equalsIgnoreCase(pr.getTrangThai()) || "DANG_MUA".equalsIgnoreCase(pr.getTrangThai()))
+                .filter(pr -> "CHO_BAO_GIA".equalsIgnoreCase(pr.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(pr.getTrangThai()) || "DA_HOAN_THANH".equalsIgnoreCase(pr.getTrangThai()) || "DANG_MUA".equalsIgnoreCase(pr.getTrangThai()))
+                .map(YeuCauMuaSam::getTongTienDuKien)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal rejectedAmount = all.stream()
+                .filter(pr -> "TU_CHOI".equalsIgnoreCase(pr.getTrangThai()))
                 .map(YeuCauMuaSam::getTongTienDuKien)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalCount", totalCount);
+        stats.put("totalAmount", totalAmount);
         stats.put("pendingCount", pendingCount);
         stats.put("pendingAmount", pendingAmount);
         stats.put("approvedCount", approvedCount);
         stats.put("approvedAmount", approvedAmount);
         stats.put("processingCount", processingCount);
         stats.put("processingAmount", processingAmount);
+        stats.put("rejectedCount", rejectedCount);
+        stats.put("rejectedAmount", rejectedAmount);
 
         return ResponseEntity.ok(stats);
     }
@@ -141,13 +165,32 @@ public class YeuCauMuaSamController {
 
     // 4. Tạo mới phiếu PR
     @PostMapping
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> req) {
-        String tieuDe = (String) req.get("tieuDe");
+        String tieuDe = req.get("tieuDe") != null ? req.get("tieuDe").toString().trim() : "";
+        if (tieuDe.isEmpty()) {
+            return ResponseEntity.badRequest().body("Tiêu đề yêu cầu mua sắm không được để trống");
+        }
+        if (req.get("maNguoiDung") == null) {
+            return ResponseEntity.badRequest().body("Thiếu thông tin người yêu cầu");
+        }
         Long userId = Long.valueOf(req.get("maNguoiDung").toString());
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findById(userId);
         if (userOpt.isEmpty()) {
             return ResponseEntity.badRequest().body("Người dùng không tồn tại");
+        }
+
+        List<Map<String, Object>> items = (List<Map<String, Object>>) req.get("chiTietList");
+        if (items == null || items.isEmpty()) {
+            return ResponseEntity.badRequest().body("Phiếu yêu cầu mua sắm phải có ít nhất 1 sản phẩm");
+        }
+        for (Map<String, Object> it : items) {
+            int qty = it.get("soLuong") != null ? Integer.parseInt(it.get("soLuong").toString()) : 0;
+            BigDecimal price = it.get("donGiaDuKien") != null ? new BigDecimal(it.get("donGiaDuKien").toString()) : BigDecimal.ZERO;
+            if (qty <= 0 || price.compareTo(BigDecimal.ZERO) <= 0) {
+                return ResponseEntity.badRequest().body("Số lượng và đơn giá dự kiến phải lớn hơn 0");
+            }
         }
 
         YeuCauMuaSam pr = new YeuCauMuaSam();
@@ -160,23 +203,20 @@ public class YeuCauMuaSamController {
         YeuCauMuaSam saved = yeuCauMuaSamRepository.save(pr);
 
         BigDecimal total = BigDecimal.ZERO;
-        List<Map<String, Object>> items = (List<Map<String, Object>>) req.get("chiTietList");
-        if (items != null) {
-            for (Map<String, Object> it : items) {
-                Integer qty = Integer.valueOf(it.get("soLuong").toString());
-                BigDecimal price = new BigDecimal(it.get("donGiaDuKien").toString());
+        for (Map<String, Object> it : items) {
+            Integer qty = Integer.valueOf(it.get("soLuong").toString());
+            BigDecimal price = new BigDecimal(it.get("donGiaDuKien").toString());
 
-                SanPham sp = findOrCreateSanPham(it);
-                if (sp != null) {
-                    ChiTietYeuCau ct = new ChiTietYeuCau();
-                    ct.setYeuCauMuaSam(saved);
-                    ct.setSanPham(sp);
-                    ct.setSoLuong(qty);
-                    ct.setDonGiaDuKien(price);
-                    chiTietYeuCauRepository.save(ct);
+            SanPham sp = findOrCreateSanPham(it);
+            if (sp != null) {
+                ChiTietYeuCau ct = new ChiTietYeuCau();
+                ct.setYeuCauMuaSam(saved);
+                ct.setSanPham(sp);
+                ct.setSoLuong(qty);
+                ct.setDonGiaDuKien(price);
+                chiTietYeuCauRepository.save(ct);
 
-                    total = total.add(price.multiply(BigDecimal.valueOf(qty)));
-                }
+                total = total.add(price.multiply(BigDecimal.valueOf(qty)));
             }
         }
 
@@ -241,13 +281,19 @@ public class YeuCauMuaSamController {
 
     // 6. Xóa phiếu PR
     @DeleteMapping("/{id}")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> delete(@PathVariable Long id) {
         Optional<YeuCauMuaSam> opt = yeuCauMuaSamRepository.findById(id);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
 
         YeuCauMuaSam pr = opt.get();
-        if (!"CHO_DUYET".equalsIgnoreCase(pr.getTrangThai())) {
-            return ResponseEntity.badRequest().body("Không thể xóa phiếu đã được xử lý");
+        if (!"CHO_DUYET".equalsIgnoreCase(pr.getTrangThai()) && !"TU_CHOI".equalsIgnoreCase(pr.getTrangThai())) {
+            return ResponseEntity.badRequest().body("Không thể xóa phiếu đã được phê duyệt hoặc đang xử lý");
+        }
+
+        List<NhatKyPheDuyet> logs = nhatKyPheDuyetRepository.findByYeuCauMuaSam_MaYeuCauOrderByNgayDuyetDesc(id);
+        if (logs != null && !logs.isEmpty()) {
+            nhatKyPheDuyetRepository.deleteAll(logs);
         }
 
         List<ChiTietYeuCau> items = chiTietYeuCauRepository.findByYeuCauMuaSam_MaYeuCau(id);
@@ -288,25 +334,60 @@ public class YeuCauMuaSamController {
             user = nguoiDungRepository.findAll().stream().findFirst().orElse(null);
         }
 
-        // Lấy hạn mức động từ DB
+        // Lấy hạn mức động từ DB (ưu tiên hạn mức theo phòng ban của người yêu cầu cho Trưởng phòng)
         List<HanMucPheDuyet> limits = hanMucPheDuyetRepository.findAll();
+        String requesterDept = (pr.getNguoiYeuCau() != null && pr.getNguoiYeuCau().getPhongBan() != null)
+                ? pr.getNguoiYeuCau().getPhongBan().trim()
+                : "";
+
         BigDecimal npd1Max = limits.stream()
                 .filter(h -> h.getVaiTro() != null && "TRUONG_PHONG".equalsIgnoreCase(h.getVaiTro().getMaVaiTro()))
+                .filter(h -> h.getPhongBan() != null && !requesterDept.isEmpty() && requesterDept.equalsIgnoreCase(h.getPhongBan().trim()))
                 .map(HanMucPheDuyet::getSoTienToiDa)
-                .findFirst().orElse(new BigDecimal("50000000.00"));
+                .findFirst()
+                .orElseGet(() -> limits.stream()
+                        .filter(h -> h.getVaiTro() != null && "TRUONG_PHONG".equalsIgnoreCase(h.getVaiTro().getMaVaiTro()))
+                        .filter(h -> h.getPhongBan() == null || h.getPhongBan().trim().isEmpty())
+                        .map(HanMucPheDuyet::getSoTienToiDa)
+                        .findFirst()
+                        .orElse(new BigDecimal("50000000.00")));
         BigDecimal npd2Max = limits.stream()
                 .filter(h -> h.getVaiTro() != null && "GIAM_DOC".equalsIgnoreCase(h.getVaiTro().getMaVaiTro()))
                 .map(HanMucPheDuyet::getSoTienToiDa)
                 .findFirst().orElse(new BigDecimal("1000000000.00"));
 
+        boolean isAdmin = user != null && user.getVaiTros().stream().anyMatch(v -> "ADMIN".equalsIgnoreCase(v.getMaVaiTro()));
         boolean isDirector = user != null && user.getVaiTros().stream().anyMatch(v -> "GIAM_DOC".equalsIgnoreCase(v.getMaVaiTro()));
+        boolean isManager = user != null && user.getVaiTros().stream().anyMatch(v -> "TRUONG_PHONG".equalsIgnoreCase(v.getMaVaiTro()));
+
+        if (user == null || (!isAdmin && !isDirector && !isManager)) {
+            return ResponseEntity.status(403).body("Bạn không có quyền phê duyệt yêu cầu mua sắm");
+        }
+
+        // Trưởng phòng chỉ được duyệt yêu cầu của nhân viên cùng phòng ban
+        if (isManager && !isDirector && !isAdmin) {
+            String approverDept = user.getPhongBan() != null ? user.getPhongBan().trim() : "";
+            if (approverDept.isEmpty() || requesterDept.isEmpty() || !approverDept.equalsIgnoreCase(requesterDept)) {
+                return ResponseEntity.status(403).body("Trưởng phòng chỉ có quyền phê duyệt yêu cầu thuộc phòng ban của mình");
+            }
+            if ("CHO_DUYET_CAP_2".equalsIgnoreCase(pr.getTrangThai())) {
+                return ResponseEntity.status(403).body("Yêu cầu này đã vượt hạn mức và thuộc thẩm quyền Ban Giám Đốc");
+            }
+        }
+
         BigDecimal amount = pr.getTongTienDuKien() != null ? pr.getTongTienDuKien() : BigDecimal.ZERO;
+
+        if (isDirector && !isAdmin && "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai()) && amount.compareTo(npd1Max) <= 0) {
+            return ResponseEntity.badRequest().body("Yêu cầu nằm trong hạn mức của Trưởng phòng (" + npd1Max + "), vui lòng để Trưởng phòng phê duyệt");
+        }
 
         if ("TU_CHOI".equalsIgnoreCase(quyetDinh)) {
             pr.setTrangThai("TU_CHOI");
         } else {
             // Phê duyệt
-            if (isDirector) {
+            if (isAdmin) {
+                pr.setTrangThai("DA_DUYET");
+            } else if (isDirector) {
                 // Giám đốc duyệt (NPD2)
                 if (amount.compareTo(npd2Max) > 0) {
                     return ResponseEntity.badRequest().body("Số tiền yêu cầu vượt quá hạn mức tối đa của Ban Giám Đốc");
@@ -314,12 +395,10 @@ public class YeuCauMuaSamController {
                 pr.setTrangThai("DA_DUYET");
             } else {
                 // Trưởng phòng duyệt (NPD1)
-                if (amount.compareTo(npd1Max) <= 0) {
-                    pr.setTrangThai("DA_DUYET");
-                } else {
-                    // Vượt hạn mức Trưởng phòng -> Chuyển tuần tự bước 2 lên Giám đốc
-                    pr.setTrangThai("CHO_DUYET_CAP_2");
+                if (amount.compareTo(npd1Max) > 0) {
+                    return ResponseEntity.badRequest().body("Số tiền yêu cầu vượt quá hạn mức phê duyệt của bạn");
                 }
+                pr.setTrangThai("DA_DUYET");
             }
         }
         YeuCauMuaSam updatedPr = yeuCauMuaSamRepository.save(pr);

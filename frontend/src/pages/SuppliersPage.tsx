@@ -200,25 +200,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
         </button>
       </div>
 
-      {/* KPI Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-slate-500">Tổng đối tác NCC</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{suppliers.length}</div>
-          <div className="text-xs text-slate-500 mt-1">Đã ký kết và xác minh thông tin</div>
-        </div>
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-indigo-700">Đã kích hoạt MST</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{suppliers.filter(s => !!s.maSoThue).length}</div>
-          <div className="text-xs text-indigo-600 mt-1">Có tư cách pháp nhân hợp lệ</div>
-        </div>
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-emerald-700">Kênh liên lạc đầy đủ</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{suppliers.filter(s => !!s.email && !!s.soDienThoai).length}</div>
-          <div className="text-xs text-emerald-600 mt-1">Sẵn sàng nhận yêu cầu báo giá RFQ</div>
-        </div>
-      </div>
-
       {/* Table Card */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
         {/* Search */}
@@ -227,7 +208,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Tìm theo tên NCC, MST, email, số điện thoại, địa chỉ..."
+              placeholder="Tìm theo tên nhà cung cấp, MST, email, số điện thoại, địa chỉ..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
@@ -253,7 +234,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">Đang tải danh bạ NCC...</td>
+                  <td colSpan={5} className="py-12 text-center text-slate-400">Đang tải danh sách nhà cung cấp...</td>
                 </tr>
               ) : filteredSuppliers.length === 0 ? (
                 <tr>
@@ -267,7 +248,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
                         <Building2 className="w-4 h-4 text-indigo-500 shrink-0" />
                         <span>{s.tenNhaCungCap}</span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">Mã NCC: {s.maNhaCungCap}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="text-xs font-semibold px-2 py-1 bg-slate-100 text-slate-700 rounded-md border border-slate-200 tabular-nums">
@@ -443,7 +423,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
               <h3 className="text-base font-semibold text-slate-900">Xác nhận xóa nhà cung cấp?</h3>
               <p className="text-sm text-slate-500 mt-1">
                 Bạn có chắc chắn muốn xóa nhà cung cấp <strong>{deleteConfirmSupplier.tenNhaCungCap}</strong> (MST: {deleteConfirmSupplier.maSoThue})?
-                Hệ thống sẽ từ chối xóa nếu NCC đã có báo giá, đơn mua hàng PO hoặc đánh giá.
+                Hệ thống sẽ từ chối xóa nếu nhà cung cấp đã có báo giá, đơn mua hàng hoặc đánh giá.
               </p>
             </div>
             <div className="pt-2 flex items-center justify-end gap-3">

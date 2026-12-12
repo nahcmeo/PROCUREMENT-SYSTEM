@@ -12,47 +12,11 @@ interface AuthContextType {
 
 const defaultSeedUsers: NguoiDung[] = [
   {
-    maNguoiDung: 2,
-    tenDangNhap: 'nv_an',
-    hoVaTen: 'Nguyễn Văn An',
-    email: 'an.nv@company.com',
-    phongBan: 'Phòng Marketing',
-    trangThai: true,
-    vaiTros: [{ maVaiTro: 'NHAN_VIEN_YEU_CAU', tenVaiTro: 'Nhân viên yêu cầu' }]
-  },
-  {
-    maNguoiDung: 3,
-    tenDangNhap: 'tp_binh',
-    hoVaTen: 'Trần Thị Bình',
-    email: 'binh.tt@company.com',
-    phongBan: 'Phòng Marketing',
-    trangThai: true,
-    vaiTros: [{ maVaiTro: 'TRUONG_PHONG', tenVaiTro: 'Trưởng phòng (Người duyệt < 50tr)' }]
-  },
-  {
-    maNguoiDung: 4,
-    tenDangNhap: 'gd_cuong',
-    hoVaTen: 'Lê Hoàng Cường',
-    email: 'cuong.lh@company.com',
-    phongBan: 'Ban Giám Đốc',
-    trangThai: true,
-    vaiTros: [{ maVaiTro: 'GIAM_DOC', tenVaiTro: 'Giám đốc (Người duyệt ≥ 50tr)' }]
-  },
-  {
-    maNguoiDung: 5,
-    tenDangNhap: 'mh_dung',
-    hoVaTen: 'Phạm Quốc Dũng',
-    email: 'dung.pq@company.com',
-    phongBan: 'Phòng Mua Sắm',
-    trangThai: true,
-    vaiTros: [{ maVaiTro: 'NHAN_VIEN_MUA_HANG', tenVaiTro: 'Nhân viên Mua hàng' }]
-  },
-  {
     maNguoiDung: 1,
     tenDangNhap: 'admin',
     hoVaTen: 'Quản Trị Viên Hệ Thống',
     email: 'admin@company.com',
-    phongBan: 'Phòng CNTT',
+    phongBan: 'Phòng IT',
     trangThai: true,
     vaiTros: [{ maVaiTro: 'ADMIN', tenVaiTro: 'Quản trị viên' }]
   }
@@ -68,11 +32,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   useEffect(() => {
-    // Tải danh sách user từ backend nếu có
+    // Tải danh sách user từ backend
     api.get<NguoiDung[]>('/auth/users')
       .then(res => {
-        if (res.data && res.data.length > 0) {
+        if (res.data && Array.isArray(res.data)) {
           setUsers(res.data);
+          // Nếu user đang lưu trong phiên không còn tồn tại trong DB, tự động đăng xuất
+          const saved = localStorage.getItem('procurehub_user');
+          if (saved) {
+            try {
+              const parsed = JSON.parse(saved);
+              const stillExists = res.data.some(u => u.tenDangNhap === parsed.tenDangNhap);
+              if (!stillExists) {
+                setCurrentUser(null);
+                localStorage.removeItem('procurehub_user');
+              }
+            } catch (e) {
+              localStorage.removeItem('procurehub_user');
+            }
+          }
         }
       })
       .catch(() => {
@@ -86,15 +64,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setCurrentUser(res.data);
       localStorage.setItem('procurehub_user', JSON.stringify(res.data));
     } catch (err: any) {
-      // Fallback nếu backend offline
+      // Nếu backend có phản hồi (lỗi sai mật khẩu, tài khoản không tồn tại, tài khoản bị khóa...)
+      if (err.response) {
+        const message = err.response.data?.message || 'Tên đăng nhập hoặc mật khẩu không chính xác';
+        throw new Error(message);
+      }
+      // Chỉ fallback khi mất kết nối mạng (máy chủ backend không chạy)
       const localFound = users.find(u => u.tenDangNhap === tenDangNhap);
       if (localFound && matKhau === '123456') {
         setCurrentUser(localFound);
         localStorage.setItem('procurehub_user', JSON.stringify(localFound));
         return;
       }
-      const message = err.response?.data?.message || 'Tên đăng nhập hoặc mật khẩu không chính xác';
-      throw new Error(message);
+      throw new Error('Không thể kết nối đến máy chủ backend');
     }
   };
 

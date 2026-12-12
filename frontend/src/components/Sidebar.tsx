@@ -14,7 +14,9 @@ import {
   Award,
   BarChart3,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  LayoutGrid,
+  ArrowLeftRight
 } from 'lucide-react';
 import { SourcifyLogo } from './SourcifyLogo';
 
@@ -40,15 +42,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse 
 }) => {
   const { currentUser, logout } = useAuth();
+  const userRoles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
+  const isOnlyRequester = userRoles.includes('NHAN_VIEN_YEU_CAU') && 
+    !userRoles.some(r => ['TRUONG_PHONG', 'GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
 
   const navSections: NavSection[] = [
     {
-      title: 'Tổng quan & Phê duyệt',
+      title: isOnlyRequester ? 'Yêu cầu' : 'Tổng quan & Phê duyệt',
       items: [
         {
           to: '/yeu-cau-mua-sam',
           label: 'Yêu cầu mua sắm',
-          icon: FileText,
+          icon: LayoutGrid,
           roles: ['NHAN_VIEN_YEU_CAU', 'TRUONG_PHONG', 'GIAM_DOC', 'NHAN_VIEN_MUA_HANG', 'ADMIN']
         },
         {
@@ -76,25 +81,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         },
         {
           to: '/bao-gia',
-          label: 'Quản lý báo giá & RFQ',
+          label: 'Yêu cầu báo giá',
           icon: FileSpreadsheet,
           roles: ['NHAN_VIEN_MUA_HANG', 'ADMIN']
         },
         {
           to: '/so-sanh-bao-gia',
-          label: 'So sánh & Chọn NCC',
-          icon: FileSpreadsheet,
+          label: 'So sánh báo giá',
+          icon: ArrowLeftRight,
           roles: ['NHAN_VIEN_MUA_HANG', 'TRUONG_PHONG', 'GIAM_DOC', 'ADMIN']
         },
         {
           to: '/don-mua-hang',
-          label: 'Đơn mua hàng PO',
+          label: 'Đơn mua hàng',
           icon: ShoppingBag,
           roles: ['NHAN_VIEN_MUA_HANG', 'ADMIN']
         },
         {
           to: '/xep-hang-ncc',
-          label: 'Xếp hạng nhà cung cấp',
+          label: 'Đánh giá nhà cung cấp',
           icon: Award,
           roles: ['NHAN_VIEN_MUA_HANG', 'TRUONG_PHONG', 'GIAM_DOC', 'NHAN_VIEN_YEU_CAU', 'ADMIN']
         }
@@ -124,9 +129,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ]
     }
   ];
-
-  const userRoles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
-  const roleName = currentUser?.vaiTros?.[0]?.tenVaiTro || 'Nhân viên đề nghị';
 
   return (
     <aside 
@@ -163,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div key={sec.title} className="space-y-1">
                 {/* SECTION HEADER */}
                 {!collapsed ? (
-                  <div className="px-3 pt-1 pb-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <div className="px-3 pt-1 pb-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     {sec.title}
                   </div>
                 ) : secIdx > 0 ? (
@@ -197,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* KHỐI DƯỚI: THÔNG TIN VAI TRÒ & NÚT ĐĂNG XUẤT */}
+      {/* KHỐI DƯỚI: NÚT ĐĂNG XUẤT */}
       <div className="border-t border-slate-200 p-2.5 space-y-1 shrink-0 bg-white">
         {onToggleCollapse && collapsed && (
           <button
@@ -208,17 +210,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <PanelLeftOpen className="w-4 h-4" />
           </button>
-        )}
-
-        {!collapsed ? (
-          <div className="flex items-center gap-2.5 px-3 py-1.5 text-xs text-slate-600">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-slate-400" />
-            <span className="truncate font-medium">{roleName}</span>
-          </div>
-        ) : (
-          <div className="flex justify-center p-2 text-slate-400" title={roleName}>
-            <ShieldCheck className="w-4 h-4" />
-          </div>
         )}
 
         <button

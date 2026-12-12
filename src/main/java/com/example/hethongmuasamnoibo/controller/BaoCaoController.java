@@ -73,12 +73,14 @@ public class BaoCaoController {
             prs = prs.stream().filter(p -> p.getTrangThai().equalsIgnoreCase(st)).toList();
         }
 
-        // 4. Tính toán số liệu
+        // 4. Tính toán số liệu (loại bỏ PR từ chối khỏi dự toán và loại bỏ PO đã hủy khỏi thực chi)
         BigDecimal totalEstimated = prs.stream()
+                .filter(p -> !"TU_CHOI".equalsIgnoreCase(p.getTrangThai()))
                 .map(p -> p.getTongTienDuKien() != null ? p.getTongTienDuKien() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalActual = pos.stream()
+                .filter(p -> !"DA_HUY".equalsIgnoreCase(p.getTrangThai()))
                 .map(p -> p.getTongTien() != null ? p.getTongTien() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -87,7 +89,7 @@ public class BaoCaoController {
         // Số lượng PR theo trạng thái
         long countPending = prs.stream().filter(p -> "CHO_DUYET".equalsIgnoreCase(p.getTrangThai()) || "CHO_DUYET_CAP_2".equalsIgnoreCase(p.getTrangThai())).count();
         long countApproved = prs.stream().filter(p -> "DA_DUYET".equalsIgnoreCase(p.getTrangThai())).count();
-        long countBuying = prs.stream().filter(p -> "CHO_BAO_GIA".equalsIgnoreCase(p.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(p.getTrangThai())).count();
+        long countBuying = prs.stream().filter(p -> "CHO_BAO_GIA".equalsIgnoreCase(p.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(p.getTrangThai()) || "DANG_MUA".equalsIgnoreCase(p.getTrangThai())).count();
         long countCompleted = prs.stream().filter(p -> "DA_HOAN_THANH".equalsIgnoreCase(p.getTrangThai())).count();
         long countRejected = prs.stream().filter(p -> "TU_CHOI".equalsIgnoreCase(p.getTrangThai())).count();
 
