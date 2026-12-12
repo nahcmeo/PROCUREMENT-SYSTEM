@@ -1,3 +1,13 @@
+export const DEPARTMENTS = [
+  'Phòng Marketing',
+  'Phòng Mua Sắm',
+  'Phòng IT',
+  'Phòng Kế Toán',
+  'Phòng Hành Chính'
+] as const;
+
+export type DepartmentName = typeof DEPARTMENTS[number];
+
 export interface VaiTro {
   maVaiTro: string;
   tenVaiTro: string;
@@ -21,6 +31,7 @@ export interface HanMucPheDuyet {
   soTienToiThieu: number;
   soTienToiDa: number;
   vaiTro: VaiTro;
+  phongBan?: string;
 }
 
 export interface DanhMucHang {

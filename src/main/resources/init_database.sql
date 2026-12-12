@@ -180,8 +180,8 @@ CREATE TABLE IF NOT EXISTS CHI_TIET_DON_MUA_HANG (
 INSERT IGNORE INTO VAI_TRO (ma_vai_tro, ten_vai_tro, mo_ta) VALUES
 ('ADMIN', 'Quản trị viên', 'Toàn quyền cấu hình người dùng, hạn mức và danh mục'),
 ('NHAN_VIEN_YEU_CAU', 'Nhân viên yêu cầu', 'Lập và theo dõi phiếu yêu cầu mua sắm PR'),
-('TRUONG_PHONG', 'Trưởng phòng (Người duyệt cấp 1)', 'Phê duyệt yêu cầu mua sắm dưới 50 triệu đồng'),
-('GIAM_DOC', 'Giám đốc (Người duyệt cấp 2)', 'Phê duyệt yêu cầu mua sắm từ 50 triệu đồng trở lên'),
+('TRUONG_PHONG', 'Trưởng phòng', 'Phê duyệt yêu cầu mua sắm dưới 50 triệu đồng'),
+('GIAM_DOC', 'Giám đốc', 'Phê duyệt yêu cầu mua sắm từ 50 triệu đồng trở lên'),
 ('NHAN_VIEN_MUA_HANG', 'Nhân viên Mua hàng', 'Phụ trách RFQ, quản lý báo giá, chốt NCC, lập PO và nghiệm thu');
 
 -- 2. Nạp người dùng mẫu

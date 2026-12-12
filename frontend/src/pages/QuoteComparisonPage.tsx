@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { 
-  FileSpreadsheet, Check, CheckCircle2, AlertTriangle, Building2, 
-  ArrowRight, Award, ShieldCheck, DollarSign, Clock, Star, ShoppingBag, X
+import {
+  FileSpreadsheet, Check, CheckCircle2, AlertTriangle,
+  Star, ShoppingBag, X, ArrowLeft
 } from 'lucide-react';
 import api from '../services/api';
-import { BaoGia, YeuCauMuaSam, XepHangNhaCungCap } from '../types';
+import { BaoGia, YeuCauMuaSam } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { formatPRCode } from '../utils/prCode';
 
 interface QuoteComparisonPageProps {
   onBreadcrumbChange?: (sub?: string, show?: boolean) => void;
@@ -19,7 +20,6 @@ interface RankingInfo {
   diemTienDo: number;
   tongDiem: number;
   soLanDanhGia: number;
-  thuHang?: number;
 }
 
 export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBreadcrumbChange }) => {
@@ -32,8 +32,11 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
   const [currentPR, setCurrentPR] = useState<YeuCauMuaSam | null>(null);
   const [quotes, setQuotes] = useState<BaoGia[]>([]);
   const [rankings, setRankings] = useState<Record<number, RankingInfo>>({});
+  const [prIdsWithPO, setPrIdsWithPO] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingPR, setLoadingPR] = useState<boolean>(false);
   const [selectingId, setSelectingId] = useState<number | null>(null);
+  const [showAllInMatrix, setShowAllInMatrix] = useState<boolean>(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; title: string; desc?: string } | null>(null);
 
   const canChooseSupplier = useMemo(() => {
@@ -42,20 +45,34 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
 
   useEffect(() => {
     if (onBreadcrumbChange) {
-      onBreadcrumbChange('So sánh báo giá & Lựa chọn NCC', false);
+      onBreadcrumbChange('So sánh báo giá', false);
     }
     loadInitialData();
   }, []);
 
+  const showBanner = (type: 'success' | 'error', title: string, desc?: string) => {
+    setBanner({ type, title, desc });
+    setTimeout(() => setBanner(null), 4500);
+  };
+
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [prsRes, rankingsRes] = await Promise.all([
+      const [prsRes, rankingsRes, ordersRes] = await Promise.all([
         api.get<YeuCauMuaSam[]>('/yeu-cau-mua-sam'),
-        api.get<any[]>('/danh-gia/xep-hang').catch(() => ({ data: [] }))
+        api.get<any[]>('/danh-gia/xep-hang').catch(() => ({ data: [] })),
+        api.get<any[]>('/don-mua-hang').catch(() => ({ data: [] }))
       ]);
 
-      // Map rankings by supplier ID (support both flat and nested models safely)
+      const poPrIds = new Set<number>();
+      if (Array.isArray(ordersRes.data)) {
+        ordersRes.data.forEach((o: any) => {
+          const prId = o.yeuCauMuaSam?.maYeuCau;
+          if (prId) poPrIds.add(Number(prId));
+        });
+      }
+      setPrIdsWithPO(poPrIds);
+
       const rankMap: Record<number, RankingInfo> = {};
       if (Array.isArray(rankingsRes.data)) {
         rankingsRes.data.forEach((r: any) => {
@@ -68,396 +85,570 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
               diemTienDo: Number(r.diemTienDo ?? r.diemTienDoTB ?? 0),
               tongDiem: Number(r.tongDiem ?? r.diemTongTB ?? 0),
               soLanDanhGia: Number(r.soLanDanhGia ?? 0),
-              thuHang: r.thuHang
             };
           }
         });
       }
       setRankings(rankMap);
 
-      // Only show PRs that are approved, in RFQ, or selected
-      const relevantPRs = prsRes.data.filter(p => 
-        p.trangThai === 'DA_DUYET' || p.trangThai === 'CHO_BAO_GIA' || p.trangThai === 'DA_CHON_NCC' || p.trangThai === 'DA_HOAN_THANH'
+      const relevantPRs = prsRes.data.filter(p =>
+        p.trangThai === 'DA_DUYET' ||
+        p.trangThai === 'CHO_BAO_GIA' ||
+        p.trangThai === 'DA_CHON_NCC' ||
+        p.trangThai === 'DA_HOAN_THANH'
       );
       setPrsWithQuotes(relevantPRs);
 
-      // Check query param
       const paramId = searchParams.get('prId');
       if (paramId) {
         const found = relevantPRs.find(p => p.maYeuCau === Number(paramId));
         if (found) {
-          handleSelectPR(found.maYeuCau!);
+          await handleSelectPR(found.maYeuCau!);
           return;
         }
       }
 
       if (relevantPRs.length > 0) {
-        handleSelectPR(relevantPRs[0].maYeuCau!);
+        await handleSelectPR(relevantPRs[0].maYeuCau!);
       }
     } catch (err: any) {
       console.error(err);
-      showBanner('error', 'Lỗi tải dữ liệu so sánh', err.message);
+      showBanner('error', 'Lỗi tải dữ liệu so sánh', err.message || 'Vui lòng kiểm tra kết nối máy chủ.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSelectPR = async (prId: number) => {
+  const handleSelectPR = async (prId: number, silent = false) => {
     setSelectedPRId(prId);
+    if (!silent) {
+      setShowAllInMatrix(false);
+      setLoadingPR(true);
+    }
     try {
       const res = await api.get<{ yeuCau: YeuCauMuaSam; baoGiaList: BaoGia[] }>(`/bao-gia/so-sanh/${prId}`);
       setCurrentPR(res.data.yeuCau);
-      setQuotes(res.data.baoGiaList);
+      // Keep stable price order (lowest -> highest) so selecting a supplier doesn't jump rows around
+      const sorted = [...(res.data.baoGiaList || [])].sort(
+        (a, b) => a.tongTienBaoGia - b.tongTienBaoGia
+      );
+      setQuotes(sorted);
     } catch (err: any) {
       console.error(err);
       showBanner('error', 'Lỗi nạp bảng so sánh', err.message);
+    } finally {
+      if (!silent) {
+        setLoadingPR(false);
+      }
     }
   };
 
-  const showBanner = (type: 'success' | 'error', title: string, desc?: string) => {
-    setBanner({ type, title, desc });
-    setTimeout(() => setBanner(null), 4500);
-  };
-
   const formatCurrency = (val?: number) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0);
+    return `${new Intl.NumberFormat('vi-VN').format(Math.round(val || 0))} đ`;
   };
 
-  // Find lowest quote
-  const lowestQuote = useMemo(() => {
+  const lowestQuoteId = useMemo(() => {
     if (quotes.length === 0) return null;
-    return quotes.reduce((min, q) => q.tongTienBaoGia < min.tongTienBaoGia ? q : min, quotes[0]);
+    const min = quotes.reduce((m, q) => (q.tongTienBaoGia < m.tongTienBaoGia ? q : m), quotes[0]);
+    return min.maBaoGia ?? null;
   }, [quotes]);
 
+  const highestRatedQuoteId = useMemo(() => {
+    if (quotes.length <= 1) return null;
+    let bestId: number | null = null;
+    let bestScore = -1;
+    quotes.forEach((q) => {
+      const score = rankings[q.nhaCungCap?.maNhaCungCap]?.tongDiem ?? -1;
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = q.maBaoGia ?? null;
+      }
+    });
+    return bestScore > 0 ? bestId : null;
+  }, [quotes, rankings]);
+
+  const matrixQuotes = useMemo(() => {
+    if (showAllInMatrix || quotes.length <= 3) return quotes;
+    return quotes.slice(0, 3);
+  }, [quotes, showAllInMatrix]);
+
   const handleChooseSupplier = async (quoteId: number) => {
+    const prevQuotes = quotes;
+    const prevPR = currentPR;
+
+    // Optimistic update so the transition plays immediately without waiting on network
+    setQuotes(prev =>
+      prev.map(q => ({
+        ...q,
+        duocLuaChon: q.maBaoGia === quoteId
+      }))
+    );
+    if (currentPR) {
+      setCurrentPR({ ...currentPR, trangThai: 'DA_CHON_NCC' });
+    }
+
     setSelectingId(quoteId);
     try {
       await api.post(`/bao-gia/${quoteId}/chon`);
-      showBanner('success', 'Đã lựa chọn nhà cung cấp thành công', 'Phiếu yêu cầu đã chuyển sang trạng thái Đã chọn NCC. Bạn có thể tiến hành lập đơn mua hàng PO.');
-      if (selectedPRId) {
-        handleSelectPR(selectedPRId);
-      }
     } catch (err: any) {
       console.error(err);
+      // Roll back on failure
+      setQuotes(prevQuotes);
+      setCurrentPR(prevPR);
       showBanner('error', 'Không thể chọn báo giá', err.response?.data || err.message);
     } finally {
       setSelectingId(null);
     }
   };
 
+  if (loading) {
+    return (
+      <div className="space-y-5" aria-busy="true" aria-label="Đang tải dữ liệu so sánh báo giá">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="h-7 w-48 bg-slate-200 rounded-lg animate-pulse" />
+            <div className="h-4 w-80 max-w-full bg-slate-200/70 rounded-lg animate-pulse" />
+          </div>
+          <div className="h-10 w-72 bg-slate-200 rounded-lg animate-pulse" />
+        </div>
+        <div className="h-20 bg-white rounded-xl border border-slate-200 animate-pulse" />
+        <div className="h-64 bg-white rounded-xl border border-slate-200 animate-pulse" />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Toast Banner */}
       {banner && (
-        <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
-          banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
-        }`}>
-          <div className="flex items-center gap-3">
-            {banner.type === 'success' ? <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" /> : <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />}
+        <div
+          role="status"
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
+            banner.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {banner.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+            )}
             <div>
               <div className="font-semibold text-sm">{banner.title}</div>
               {banner.desc && <div className="text-xs opacity-90 mt-0.5">{banner.desc}</div>}
             </div>
           </div>
-          <button onClick={() => setBanner(null)} className="p-1 hover:bg-black/5 rounded cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            aria-label="Đóng thông báo"
+            className="p-1 hover:bg-black/5 rounded cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Header & PR Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">So sánh báo giá & Lựa chọn NCC</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Bảng ma trận đối chiếu báo giá của các nhà cung cấp, phân tích chênh lệch ngân sách và chốt báo giá trúng thầu.
+          <h1 className="text-[24px] font-bold text-[#0f172a] tracking-[-0.6px] leading-[32px]">
+            So sánh báo giá
+          </h1>
+          <p className="text-[13px] text-[#64748b] leading-[19.5px] mt-0.5">
+            Xếp hạng các nhà cung cấp theo tổng giá chào và đối chiếu chi tiết từng mặt hàng để chốt thầu.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-500 whitespace-nowrap">Chọn phiếu PR:</label>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto min-w-0">
+          <label htmlFor="pr-selector" className="text-[13px] text-[#64748b] whitespace-nowrap">
+            Phiếu yêu cầu:
+          </label>
           <select
+            id="pr-selector"
+            aria-label="Chọn phiếu yêu cầu mua sắm"
             value={selectedPRId || ''}
-            onChange={(e) => handleSelectPR(Number(e.target.value))}
-            className="px-3.5 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 min-w-[260px] shadow-2xs"
+            onChange={(e) => e.target.value && handleSelectPR(Number(e.target.value))}
+            className="w-full sm:w-80 max-w-full px-3 py-2 bg-white border border-[#e2e8f0] rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] text-[13px] text-[#0f172a] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4f46e5]"
           >
-            {prsWithQuotes.map(pr => (
-              <option key={pr.maYeuCau} value={pr.maYeuCau}>
-                PR-{String(pr.maYeuCau).padStart(4, '0')} - {pr.tieuDe || 'Phiếu yêu cầu'} ({formatCurrency(pr.tongTienDuKien)})
-              </option>
-            ))}
+            {prsWithQuotes.length === 0 ? (
+              <option value="">Không có phiếu PR phù hợp</option>
+            ) : (
+              prsWithQuotes.map(pr => (
+                <option key={pr.maYeuCau} value={pr.maYeuCau}>
+                  {formatPRCode(pr)} – {pr.tieuDe || 'Phiếu yêu cầu'}
+                </option>
+              ))
+            )}
           </select>
         </div>
       </div>
 
-      {/* PR Summary Card */}
-      {currentPR && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs flex flex-wrap items-center justify-between gap-6">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <span className="text-sm font-bold px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-md border border-indigo-100 tabular-nums">
-                PR-{String(currentPR.maYeuCau).padStart(4, '0')}
-              </span>
-              <span className="font-semibold text-slate-900 text-lg">
-                {currentPR.tieuDe || 'Yêu cầu mua sắm thiết bị'}
-              </span>
-            </div>
-            <div className="text-xs text-slate-500 flex items-center gap-4 pt-1">
-              <span>Người tạo: <strong>{currentPR.nguoiYeuCau?.hoVaTen}</strong> ({currentPR.nguoiYeuCau?.phongBan})</span>
-              <span>Ngày tạo: <strong>{new Date(currentPR.ngayTao).toLocaleDateString('vi-VN')}</strong></span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-6">
-            <div className="text-right">
-              <div className="text-xs text-slate-500 font-medium">Ngân sách dự toán được duyệt:</div>
-              <div className="text-xl font-bold text-slate-900 mt-0.5 tabular-nums">{formatCurrency(currentPR.tongTienDuKien)}</div>
-            </div>
-
-            {currentPR.trangThai === 'DA_CHON_NCC' && (
-              <button
-                onClick={() => navigate('/don-mua-hang')}
-                className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg inline-flex items-center gap-2 shadow-xs transition cursor-pointer text-sm"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Tiến hành tạo đơn PO</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Comparison Scorecard Grid */}
-      {quotes.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-2xs">
-          <FileSpreadsheet className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-slate-800">Chưa có báo giá nào cho phiếu yêu cầu này</h3>
-          <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-            Vui lòng sang mục Quản lý Báo giá để nhập ít nhất 01 bảng chào giá từ nhà cung cấp để thực hiện so sánh.
+      {/* Empty PR list state */}
+      {prsWithQuotes.length === 0 ? (
+        <div className="bg-white rounded-[12px] border border-[#e2e8f0] p-12 text-center">
+          <FileSpreadsheet className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+          <h2 className="text-base font-semibold text-[#0f172a]">Chưa có phiếu yêu cầu nào sẵn sàng so sánh</h2>
+          <p className="text-sm text-[#64748b] mt-1 max-w-md mx-auto">
+            Phiếu yêu cầu cần được phê duyệt hoặc chuyển sang trạng thái chờ báo giá trước khi đối chiếu nhà cung cấp.
           </p>
-          <button
-            onClick={() => navigate('/bao-gia')}
-            className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg shadow-xs transition cursor-pointer"
-          >
-            Nhập báo giá ngay
-          </button>
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* Supplier Cards Comparison */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {quotes.map((q) => {
-              const isWinner = q.duocLuaChon;
-              const isLowest = lowestQuote?.maBaoGia === q.maBaoGia;
-              const variance = currentPR ? q.tongTienBaoGia - currentPR.tongTienDuKien : 0;
-              const variancePct = currentPR && currentPR.tongTienDuKien > 0 
-                ? ((variance / currentPR.tongTienDuKien) * 100).toFixed(1) 
-                : '0';
-              const rank = rankings[q.nhaCungCap?.maNhaCungCap];
+        <>
+          {/* Compact PR Context Bar */}
+          {currentPR && (
+            <div className="bg-white rounded-[12px] border border-[#e2e8f0] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] p-[21px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[12px] leading-[16px] font-semibold px-[9px] py-[3px] bg-[#eef0ff] text-[#4f46e5] rounded-[4px] border border-[#d9dcf5] tabular-nums">
+                    {formatPRCode(currentPR)}
+                  </span>
+                  <h2 className="font-bold text-[#0f172a] text-[18px] leading-[28px] truncate">
+                    {currentPR.tieuDe || 'Yêu cầu mua sắm thiết bị'}
+                  </h2>
+                </div>
+                <div className="text-[12px] leading-[16px] text-[#64748b] flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span>
+                    Người tạo: <strong className="font-medium text-[#0f172a]">{currentPR.nguoiYeuCau?.hoVaTen || '-'}</strong>
+                    {currentPR.nguoiYeuCau?.phongBan ? ` (${currentPR.nguoiYeuCau.phongBan})` : ''}
+                  </span>
+                  <span className="text-[#cbd5e1]" aria-hidden="true">•</span>
+                  <span className="tabular-nums">
+                    Ngày tạo: <strong className="font-medium text-[#0f172a]">{new Date(currentPR.ngayTao).toLocaleDateString('vi-VN')}</strong>
+                  </span>
+                </div>
+              </div>
 
-              return (
-                <div 
-                  key={q.maBaoGia}
-                  className={`bg-white rounded-2xl border transition shadow-2xs overflow-hidden flex flex-col justify-between ${
-                    isWinner 
-                      ? 'border-emerald-500 ring-2 ring-emerald-500/20' 
-                      : isLowest 
-                      ? 'border-indigo-400' 
-                      : 'border-slate-200'
-                  }`}
-                >
-                  {/* Banner header for Winner or Lowest */}
-                  {isWinner ? (
-                    <div className="bg-emerald-600 text-white py-1.5 px-4 text-xs font-semibold flex items-center justify-between">
-                      <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Báo giá được chọn</span>
-                      <Award className="w-3.5 h-3.5" />
-                    </div>
-                  ) : isLowest ? (
-                    <div className="bg-indigo-600 text-white py-1.5 px-4 text-xs font-semibold flex items-center justify-between">
-                      <span className="flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5" /> Giá chào thấp nhất</span>
-                      <span>Tiết kiệm {Math.abs(Number(variancePct))}%</span>
-                    </div>
-                  ) : null}
-
-                  <div className="p-6 space-y-4">
-                    {/* Supplier info */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="text-xs text-slate-500 tabular-nums">BG-{String(q.maBaoGia).padStart(4, '0')}</div>
-                        <h3 className="text-base font-bold text-slate-900 mt-0.5">{q.nhaCungCap?.tenNhaCungCap}</h3>
-                        <div className="text-xs text-slate-500 mt-0.5">MST: {q.nhaCungCap?.maSoThue}</div>
-                      </div>
-                      <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-600 shrink-0">
-                        <Building2 className="w-5 h-5" />
-                      </div>
-                    </div>
-
-                    {/* Total Price */}
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                      <div className="text-xs text-slate-500">Tổng giá chào thầu:</div>
-                      <div className="text-xl font-bold tabular-nums text-indigo-600 mt-1">
-                        {formatCurrency(q.tongTienBaoGia)}
-                      </div>
-                      <div className="text-xs mt-1.5 flex items-center gap-1">
-                        {variance < 0 ? (
-                          <span className="text-emerald-600 font-medium">
-                            Giảm {formatCurrency(Math.abs(variance))} ({Math.abs(Number(variancePct))}%) so với dự toán
-                          </span>
-                        ) : variance > 0 ? (
-                          <span className="text-rose-600 font-medium">
-                            Tăng {formatCurrency(variance)} (+{variancePct}%) so với dự toán
-                          </span>
-                        ) : (
-                          <span className="text-slate-500 font-medium">Bằng với dự toán</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Supplier Scorecard */}
-                    {rank && (
-                      <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
-                        <div className="font-semibold text-slate-700 flex items-center justify-between">
-                          <span>Điểm tín nhiệm NCC:</span>
-                          <span className="text-amber-500 font-bold flex items-center gap-1">
-                            <Star className="w-3.5 h-3.5 fill-current" />
-                            <span>{rank.tongDiem.toFixed(1)} / 10</span>
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2 text-center text-slate-500 bg-slate-50 p-2 rounded-lg text-2xs">
-                          <div>
-                            <div className="font-semibold text-slate-800">{rank.diemChatLuong.toFixed(1)}</div>
-                            <div>Chất lượng</div>
-                          </div>
-                          <div>
-                            <div className="font-semibold text-slate-800">{rank.diemGiaCa.toFixed(1)}</div>
-                            <div>Giá cả</div>
-                          </div>
-                          <div>
-                            <div className="font-semibold text-slate-800">{rank.diemTienDo.toFixed(1)}</div>
-                            <div>Tiến độ</div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="p-4 bg-slate-50/75 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs text-slate-500">
-                      {q.chiTietList?.length || 0} mục hàng
-                    </span>
-
-                    {canChooseSupplier && (
-                      isWinner ? (
-                        <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                          <Check className="w-4 h-4" /> Đã lựa chọn
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => handleChooseSupplier(q.maBaoGia!)}
-                          disabled={selectingId === q.maBaoGia}
-                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium transition cursor-pointer shadow-2xs disabled:opacity-50"
-                        >
-                          {selectingId === q.maBaoGia ? 'Đang chọn...' : 'Chọn nhà cung cấp'}
-                        </button>
-                      )
-                    )}
+              <div className="flex flex-wrap items-center gap-4 shrink-0">
+                <div className="text-left sm:text-right">
+                  <div className="text-[13px] font-medium text-[#64748b] leading-[19.5px]">Ngân sách dự toán</div>
+                  <div className="text-[24px] font-bold text-[#0f172a] tracking-[-0.6px] leading-[32px] tabular-nums">
+                    {formatCurrency(currentPR.tongTienDuKien)}
                   </div>
                 </div>
-              );
-            })}
-          </div>
 
-          {/* Detailed Item Matrix */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Bảng chi tiết giá chào từng dòng sản phẩm</h3>
-              <span className="text-xs text-slate-500">So sánh đơn giá & thành tiền từng nhà cung cấp</span>
+                {currentPR.trangThai === 'DA_CHON_NCC' && !prIdsWithPO.has(currentPR.maYeuCau ?? -1) && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/don-mua-hang?createPrId=${currentPR.maYeuCau}`)}
+                    className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-[8px] inline-flex items-center gap-2 cursor-pointer text-sm whitespace-nowrap"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>Tạo đơn PO</span>
+                  </button>
+                )}
+              </div>
             </div>
+          )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4 min-w-[200px]">Mặt hàng / Sản phẩm</th>
-                    <th className="py-3 px-4 text-center">ĐVT</th>
-                    <th className="py-3 px-4 text-right">SL</th>
-                    <th className="py-3 px-4 text-right bg-slate-100/70 font-semibold text-slate-700 min-w-[140px]">
-                      Dự toán PR (đ)
-                    </th>
-                    {quotes.map(q => (
-                      <th 
-                        key={q.maBaoGia} 
-                        className={`py-3 px-4 text-right min-w-[150px] ${
-                          q.duocLuaChon ? 'bg-emerald-50 text-emerald-900 font-bold' : ''
+          {/* Main Comparison Area */}
+          {loadingPR ? (
+            <div className="h-72 bg-white rounded-xl border border-slate-200 animate-pulse" aria-busy="true" />
+          ) : quotes.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+              <FileSpreadsheet className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+              <h2 className="text-base font-semibold text-slate-900">Chưa có báo giá nào cho phiếu yêu cầu này</h2>
+              <p className="text-sm text-slate-600 mt-1 max-w-md mx-auto">
+                Vui lòng nhập ít nhất 1 báo giá từ nhà cung cấp để thực hiện đối chiếu.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/bao-gia')}
+                className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+              >
+                Nhập báo giá ngay
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {/* STEP 1: Vendor Ranking Cards */}
+              <section className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-6 h-6 rounded-full bg-[#4f46e5] text-white text-[12px] font-bold inline-flex items-center justify-center shrink-0">
+                    1
+                  </span>
+                  <h3 className="text-[18px] leading-[22.5px] font-bold text-[#0f172a]">
+                    Chọn nhà cung cấp
+                  </h3>
+                  <span className="bg-[#f1f5f9] border border-[#e2e8f0] text-[#64748b] text-[12px] leading-[16px] font-medium px-[9px] py-[3px] rounded-full tabular-nums">
+                    {quotes.length} báo giá
+                  </span>
+                </div>
+
+                <div className="flex gap-4 overflow-x-auto pb-2">
+                  {quotes.map((q) => {
+                    const isWinner = q.duocLuaChon;
+                    const isLowest = lowestQuoteId === q.maBaoGia && quotes.length > 1;
+                    const isHighestRated = highestRatedQuoteId === q.maBaoGia && quotes.length > 1;
+                    const budget = currentPR?.tongTienDuKien || 0;
+                    const variance = budget > 0 ? q.tongTienBaoGia - budget : 0;
+                    const variancePct = budget > 0 ? (variance / budget) * 100 : 0;
+                    const absPct = Math.abs(variancePct);
+                    const decimals = absPct < 0.01 ? 3 : absPct < 0.1 ? 2 : 1;
+                    const pctLabel = `${variance < 0 ? '-' : '+'}${absPct.toFixed(decimals)}%`;
+                    const rank = rankings[q.nhaCungCap?.maNhaCungCap];
+                    const canSelect = canChooseSupplier && !prIdsWithPO.has(currentPR?.maYeuCau ?? -1);
+
+                    return (
+                      <div
+                        key={q.maBaoGia}
+                        className={`min-w-[290px] flex-1 rounded-[12px] p-[21px] flex flex-col justify-between transition-all duration-200 ${
+                          isWinner
+                            ? 'bg-[#f5f5ff] border-2 border-[#4f46e5] shadow-[0px_4px_12px_-2px_rgba(79,70,229,0.12),0px_2px_6px_-1px_rgba(79,70,229,0.08)]'
+                            : 'bg-white border border-[#e2e8f0] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-slate-300'
                         }`}
                       >
-                        {q.nhaCungCap?.tenNhaCungCap}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {currentPR?.chiTietList?.map((prItem, idx) => {
-                    return (
-                      <tr key={idx} className="hover:bg-slate-50/50">
-                        <td className="py-3 px-4 font-medium text-slate-900">
-                          {prItem.sanPham.tenSanPham}
-                        </td>
-                        <td className="py-3 px-4 text-center text-slate-500">
-                          {prItem.sanPham.donViTinh || 'Chiếc'}
-                        </td>
-                        <td className="py-3 px-4 text-right font-semibold">
-                          {prItem.soLuong}
-                        </td>
-                        <td className="py-3 px-4 text-right tabular-nums bg-slate-50/50 text-slate-700">
-                          {formatCurrency(prItem.donGiaDuKien)}
-                        </td>
-                        {quotes.map(q => {
-                          const quoteItem = q.chiTietList?.find(ci => ci.sanPham.maSanPham === prItem.sanPham.maSanPham);
-                          const unitPrice = quoteItem?.donGiaChao || 0;
-                          return (
-                            <td 
-                              key={q.maBaoGia} 
-                              className={`py-3 px-4 text-right tabular-nums ${
-                                q.duocLuaChon ? 'bg-emerald-50/30' : ''
+                        <div>
+                          {/* Top Row: Quote ID + Status/Highlight Badge */}
+                          <div className="flex items-start justify-between gap-2 min-h-[28px]">
+                            <span
+                              className={`text-[12px] leading-[16px] font-semibold tracking-[0.3px] tabular-nums ${
+                                isWinner ? 'text-[#4f46e5]' : 'text-[#94a3b8]'
                               }`}
                             >
-                              <div className="font-semibold text-slate-900">
-                                {formatCurrency(unitPrice)}
+                              BG-{String(q.maBaoGia).padStart(4, '0')}
+                            </span>
+
+                            {isWinner ? (
+                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] leading-[16px] font-semibold bg-[#4f46e5] text-white shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
+                                <Check className="w-3.5 h-3.5" />
+                                {prIdsWithPO.has(currentPR?.maYeuCau ?? -1) ? 'Đã chọn' : 'Đang chọn'}
+                              </span>
+                            ) : isLowest ? (
+                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] leading-[16px] font-semibold bg-[#ecfdf5] border border-[#a7f3d0] text-[#059669]">
+                                ★ Giá tốt nhất
+                              </span>
+                            ) : isHighestRated ? (
+                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] leading-[16px] font-semibold bg-amber-50 border border-amber-200 text-amber-700">
+                                ★ Đánh giá cao nhất
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {/* Supplier Name */}
+                          <h4
+                            className="font-bold text-[16px] leading-[22px] text-[#0f172a] mt-2 min-h-[44px] line-clamp-2"
+                            title={q.nhaCungCap?.tenNhaCungCap}
+                          >
+                            {q.nhaCungCap?.tenNhaCungCap}
+                          </h4>
+
+                          {/* Rating */}
+                          {rank ? (
+                            <div
+                              title={`Chất lượng: ${rank.diemChatLuong.toFixed(1)} | Giá cả: ${rank.diemGiaCa.toFixed(1)} | Tiến độ: ${rank.diemTienDo.toFixed(1)}`}
+                              className="inline-flex items-center gap-1.5 text-[12px] leading-[16px] mt-2 tabular-nums"
+                            >
+                              <span className="font-bold text-[#d97706]">★ {rank.tongDiem.toFixed(1)}</span>
+                              <span className="text-[#64748b]">/ 10</span>
+                            </div>
+                          ) : (
+                            <div className="text-[12px] text-[#94a3b8] mt-2">Chưa có đánh giá</div>
+                          )}
+                        </div>
+
+                        <div>
+                          <div className={`border-t my-4 ${isWinner ? 'border-[#e0e7ff]' : 'border-[#f1f5f9]'}`} />
+
+                          {/* Price & Budget Comparison */}
+                          <div>
+                            <div className="text-[24px] leading-[32px] font-bold text-[#0f172a] tabular-nums tracking-[-0.6px]">
+                              {formatCurrency(q.tongTienBaoGia)}
+                            </div>
+                            {budget > 0 && (
+                              <div
+                                className={`text-[13px] leading-[19.5px] font-medium mt-1 tabular-nums ${
+                                  variance < 0
+                                    ? 'text-[#16a34a]'
+                                    : variance > 0
+                                    ? 'text-[#dc2626]'
+                                    : 'text-[#64748b]'
+                                }`}
+                              >
+                                {variance < 0
+                                  ? `↓ Rẻ hơn dự toán ${formatCurrency(Math.abs(variance))} (${pctLabel})`
+                                  : variance > 0
+                                  ? `↑ Cao hơn dự toán ${formatCurrency(variance)} (${pctLabel})`
+                                  : 'Bằng dự toán (0%)'}
                               </div>
-                              <div className="text-2xs text-slate-400">
-                                = {formatCurrency(unitPrice * prItem.soLuong)}
-                              </div>
-                            </td>
-                          );
-                        })}
-                      </tr>
+                            )}
+                          </div>
+
+                          {canSelect && !isWinner && (
+                            <button
+                              type="button"
+                              onClick={() => handleChooseSupplier(q.maBaoGia!)}
+                              disabled={selectingId !== null}
+                              className="mt-4 w-full h-9 rounded-[8px] text-[13px] font-medium bg-white hover:bg-indigo-50 text-[#4f46e5] border border-[#e2e8f0] hover:border-[#4f46e5] transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              Chọn báo giá
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-                <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
-                  <tr>
-                    <td colSpan={3} className="py-3 px-4 text-right text-slate-700">Tổng cộng:</td>
-                    <td className="py-3 px-4 text-right tabular-nums text-slate-900 bg-slate-100/70">
-                      {formatCurrency(currentPR?.tongTienDuKien)}
-                    </td>
-                    {quotes.map(q => (
-                      <td 
-                        key={q.maBaoGia} 
-                        className={`py-3 px-4 text-right tabular-nums text-sm ${
-                          q.duocLuaChon ? 'bg-emerald-100/60 text-emerald-900 font-extrabold' : 'text-indigo-600 font-bold'
-                        }`}
-                      >
-                        {formatCurrency(q.tongTienBaoGia)}
-                      </td>
-                    ))}
-                  </tr>
-                </tfoot>
-              </table>
+                </div>
+              </section>
+
+              {/* STEP 2: Detailed Line-Item Pricing Comparison Table */}
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-full bg-[#4f46e5] text-white text-[12px] font-bold inline-flex items-center justify-center shrink-0">
+                      2
+                    </span>
+                    <h3 className="text-[18px] leading-[22.5px] font-bold text-[#0f172a]">
+                      Chi tiết đơn giá từng mặt hàng
+                    </h3>
+                  </div>
+
+                  {quotes.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllInMatrix(prev => !prev)}
+                      className="h-8 px-3 bg-white border border-[#e2e8f0] hover:bg-slate-50 text-[#334155] text-xs font-medium rounded-[8px] cursor-pointer"
+                    >
+                      {showAllInMatrix ? 'Chỉ hiện top 3' : `Hiện tất cả (${quotes.length})`}
+                    </button>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-[12px] border border-[#e2e8f0] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#e2e8f0] bg-white">
+                          <th className="py-5 px-4 text-[12px] font-bold text-[#0f172a] min-w-[200px] sticky left-0 bg-white z-10">
+                            Mặt hàng
+                          </th>
+                          <th className="py-5 px-3 text-center text-[12px] font-bold text-[#64748b] whitespace-nowrap">
+                            SL
+                          </th>
+                          <th className="py-5 px-4 text-right text-[12px] font-bold text-[#0f172a] bg-[#fafafc] border-x border-[#e2e8f0] min-w-[150px] whitespace-nowrap">
+                            Dự toán PR
+                          </th>
+                          {matrixQuotes.map((q) => (
+                            <th
+                              key={q.maBaoGia}
+                              className={`py-3.5 px-4 text-right min-w-[200px] ${
+                                q.duocLuaChon
+                                  ? 'bg-[#f5f5ff] border-x border-[#d9dcf5]'
+                                  : 'bg-white'
+                              }`}
+                            >
+                              <div
+                                className={`text-[12px] leading-[16px] truncate max-w-[240px] ml-auto ${
+                                  q.duocLuaChon ? 'font-bold text-[#4f46e5]' : 'font-semibold text-[#0f172a]'
+                                }`}
+                                title={q.nhaCungCap?.tenNhaCungCap}
+                              >
+                                {q.nhaCungCap?.tenNhaCungCap}
+                              </div>
+                              <div
+                                className={`text-[11px] leading-[16px] tabular-nums ${
+                                  q.duocLuaChon ? 'font-semibold text-[#4f46e5]' : 'font-medium text-[#94a3b8]'
+                                }`}
+                              >
+                                BG-{String(q.maBaoGia).padStart(4, '0')}
+                              </div>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-[#f1f5f9]">
+                        {currentPR?.chiTietList?.map((prItem, idx) => {
+                          const rowPrices = matrixQuotes.map((q) => {
+                            const quoteItem = q.chiTietList?.find(
+                              ci => ci.sanPham.maSanPham === prItem.sanPham.maSanPham
+                            );
+                            return quoteItem?.donGiaChao || 0;
+                          });
+                          const validPrices = rowPrices.filter((p) => p > 0);
+                          const minUnitPrice = validPrices.length > 0 ? Math.min(...validPrices) : 0;
+
+                          return (
+                            <tr key={idx} className="group">
+                              <td className="py-4 px-4 text-[14px] leading-[20px] font-medium text-[#0f172a] sticky left-0 bg-white z-10">
+                                {prItem.sanPham.tenSanPham}
+                              </td>
+                              <td className="py-4 px-3 text-center text-[14px] leading-[20px] font-semibold tabular-nums text-[#0f172a]">
+                                {prItem.soLuong}
+                              </td>
+                              <td className="py-4 px-4 text-right tabular-nums bg-[#fafafc] border-x border-[#e2e8f0]">
+                                <div className="text-[14px] leading-[20px] font-semibold text-[#0f172a]">
+                                  {formatCurrency(prItem.donGiaDuKien)}
+                                </div>
+                                <div className="text-[12px] leading-[16px] text-[#64748b] mt-0.5">
+                                  = {formatCurrency((prItem.donGiaDuKien || 0) * prItem.soLuong)}
+                                </div>
+                              </td>
+                              {matrixQuotes.map((q, qIdx) => {
+                                const unitPrice = rowPrices[qIdx];
+                                const isBestCell = matrixQuotes.length > 1 && minUnitPrice > 0 && unitPrice === minUnitPrice;
+
+                                return (
+                                  <td
+                                    key={q.maBaoGia}
+                                    className={`py-4 px-4 text-right tabular-nums ${
+                                      q.duocLuaChon
+                                        ? 'bg-[#f5f5ff] border-x border-[#d9dcf5]'
+                                        : 'bg-white'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      {isBestCell && (
+                                        <span className="px-[7px] py-[2px] rounded-[4px] bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0] text-[11px] leading-[16px] font-semibold">
+                                          ★ Tốt nhất
+                                        </span>
+                                      )}
+                                      <span className="text-[14px] leading-[20px] font-bold text-[#0f172a]">
+                                        {formatCurrency(unitPrice)}
+                                      </span>
+                                    </div>
+                                    <div className="text-[12px] leading-[16px] text-[#64748b] mt-0.5">
+                                      = {formatCurrency(unitPrice * prItem.soLuong)}
+                                    </div>
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+
+                      <tfoot className="border-t border-[#e2e8f0] bg-white">
+                        <tr>
+                          <td colSpan={2} className="py-4 px-4 text-right text-[14px] font-bold text-[#0f172a] sticky left-0 bg-white z-10">
+                            Tổng cộng:
+                          </td>
+                          <td className="py-4 px-4 text-right tabular-nums text-[14px] font-bold text-[#0f172a] bg-[#fafafc] border-x border-[#e2e8f0]">
+                            {formatCurrency(currentPR?.tongTienDuKien)}
+                          </td>
+                          {matrixQuotes.map(q => (
+                            <td
+                              key={q.maBaoGia}
+                              className={`py-4 px-4 text-right tabular-nums text-[14px] font-bold text-[#0f172a] ${
+                                q.duocLuaChon
+                                  ? 'bg-[#f5f5ff] border-x border-[#d9dcf5]'
+                                  : 'bg-white'
+                              }`}
+                            >
+                              {formatCurrency(q.tongTienBaoGia)}
+                            </td>
+                          ))}
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              </section>
             </div>
-          </div>
-        </div>
+          )}
+        </>
       )}
     </div>
   );

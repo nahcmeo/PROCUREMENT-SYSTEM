@@ -5,11 +5,12 @@ interface StatusBadgeProps {
   amount?: number;
   labelOverride?: string;
   className?: string;
+  title?: string;
 }
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelOverride, className = '' }) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelOverride, className = '', title }) => {
   let bg = 'bg-[#FFFBEB]';
-  let text = 'text-[#B45309]';
+  let text = 'text-[#92400E]';
   let border = 'border-[#FDE68A]';
   let dot = 'bg-[#F59E0B]';
   let label = labelOverride || status;
@@ -17,18 +18,18 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelO
   switch (status) {
     case 'CHO_DUYET':
       bg = 'bg-[#FFFBEB]';
-      text = 'text-[#B45309]';
+      text = 'text-[#92400E]';
       border = 'border-[#FDE68A]';
       dot = 'bg-[#F59E0B]';
       label = labelOverride || 'Chờ duyệt';
       break;
 
     case 'CHO_DUYET_CAP_2':
-      bg = 'bg-[#ECFDF5]';
-      text = 'text-[#065F46]';
-      border = 'border-[#A7F3D0]';
-      dot = 'bg-[#10B981]';
-      label = labelOverride || 'NPD1 đã duyệt';
+      bg = 'bg-[#FFFBEB]';
+      text = 'text-[#92400E]';
+      border = 'border-[#FDE68A]';
+      dot = 'bg-[#F59E0B]';
+      label = labelOverride || 'Chờ duyệt';
       break;
 
     case 'DA_DUYET':
@@ -36,14 +37,13 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelO
       text = 'text-[#065F46]';
       border = 'border-[#A7F3D0]';
       dot = 'bg-[#10B981]';
-      const isLevel2 = (amount || 0) >= 50000000;
-      label = labelOverride || (isLevel2 ? 'NPD2 đã duyệt' : 'NPD1 đã duyệt');
+      label = labelOverride || 'Đã duyệt';
       break;
 
     case 'CHO_BAO_GIA':
     case 'DANG_MUA':
       bg = 'bg-[#EFF6FF]';
-      text = 'text-[#1D4ED8]';
+      text = 'text-[#1E40AF]';
       border = 'border-[#BFDBFE]';
       dot = 'bg-[#3B82F6]';
       label = labelOverride || 'Đang mua';
@@ -51,10 +51,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelO
 
     case 'DA_CHON_NCC':
       bg = 'bg-[#EFF6FF]';
-      text = 'text-[#1D4ED8]';
+      text = 'text-[#1E40AF]';
       border = 'border-[#BFDBFE]';
       dot = 'bg-[#3B82F6]';
-      label = labelOverride || 'Đã chọn NCC';
+      label = labelOverride || 'Đã chọn nhà cung cấp';
       break;
 
     case 'DA_HOAN_THANH':
@@ -130,8 +130,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelO
   }
 
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full ${bg} ${text} border ${border} text-xs font-medium whitespace-nowrap shadow-2xs select-none ${className}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${dot} shrink-0 mr-1.5`} />
+    <span 
+      title={title}
+      className={`inline-flex items-center gap-2 text-[13px] font-medium text-slate-800 whitespace-nowrap select-none ${className}`}
+    >
+      <span className={`w-2.5 h-2.5 rounded-full ${dot} shrink-0`} />
       <span className="truncate">{label}</span>
     </span>
   );

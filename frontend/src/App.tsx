@@ -47,10 +47,10 @@ const AppContent: React.FC = () => {
     if (path.startsWith('/phe-duyet')) return 'Phê duyệt';
     if (path.startsWith('/yeu-cau-mua-sam')) return 'Yêu cầu mua sắm';
     if (path.startsWith('/nha-cung-cap')) return 'Hồ sơ nhà cung cấp';
-    if (path.startsWith('/bao-gia')) return 'Quản lý báo giá & RFQ';
-    if (path.startsWith('/so-sanh-bao-gia')) return 'So sánh & Lựa chọn NCC';
-    if (path.startsWith('/don-mua-hang')) return 'Đơn mua hàng PO & Nghiệm thu';
-    if (path.startsWith('/xep-hang-ncc')) return 'Bảng xếp hạng NCC';
+    if (path.startsWith('/bao-gia')) return 'Yêu cầu báo giá';
+    if (path.startsWith('/so-sanh-bao-gia')) return 'So sánh báo giá';
+    if (path.startsWith('/don-mua-hang')) return 'Đơn mua hàng & Nghiệm thu';
+    if (path.startsWith('/xep-hang-ncc')) return 'Đánh giá & Xếp hạng nhà cung cấp';
     if (path.startsWith('/bao-cao')) return 'Báo cáo thống kê';
     if (path.startsWith('/danh-muc-san-pham') || path.startsWith('/danh-muc')) return 'Danh mục & Sản phẩm';
     return 'Yêu cầu mua sắm';
@@ -86,7 +86,8 @@ const AppContent: React.FC = () => {
         
         <main className="flex-1 p-8 overflow-y-auto">
           <ErrorBoundary>
-            <Routes>
+            <div key={location.pathname} className="animate-operate-view">
+              <Routes>
             <Route path="/" element={<Navigate to={getDefaultRoute()} replace />} />
             
             {/* UC 3.3.5 & 3.3.6: Yêu cầu mua sắm */}
@@ -163,8 +164,9 @@ const AppContent: React.FC = () => {
               element={<Navigate to="/danh-muc-san-pham" replace />} 
             />
 
-            <Route path="*" element={<Navigate to={getDefaultRoute()} replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to={getDefaultRoute()} replace />} />
+              </Routes>
+            </div>
           </ErrorBoundary>
         </main>
       </div>

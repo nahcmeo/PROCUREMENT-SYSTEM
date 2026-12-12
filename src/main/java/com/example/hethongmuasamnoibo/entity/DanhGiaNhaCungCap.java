@@ -33,6 +33,9 @@ public class DanhGiaNhaCungCap implements Serializable {
     @JoinColumn(name = "ma_nha_cung_cap", nullable = false)
     private NhaCungCap nhaCungCap;
 
+    @Column(name = "ma_don_hang")
+    private Long maDonHang;
+
     public DanhGiaNhaCungCap() {}
 
     public Long getMaDanhGia() {
@@ -89,5 +92,13 @@ public class DanhGiaNhaCungCap implements Serializable {
 
     public void setNhaCungCap(NhaCungCap nhaCungCap) {
         this.nhaCungCap = nhaCungCap;
+    }
+
+    public Long getMaDonHang() {
+        return maDonHang;
+    }
+
+    public void setMaDonHang(Long maDonHang) {
+        this.maDonHang = maDonHang;
     }
 }

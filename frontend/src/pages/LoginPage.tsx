@@ -63,7 +63,7 @@ export const LoginPage: React.FC = () => {
                   type="text"
                   value={tenDangNhap}
                   onChange={(e) => setTenDangNhap(e.target.value)}
-                  placeholder="Ví dụ: nv_an, tp_binh, gd_cuong, admin"
+                  placeholder="Tên đăng nhập (ví dụ: admin)"
                   className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] transition text-slate-900 placeholder:text-slate-500"
                 />
               </div>

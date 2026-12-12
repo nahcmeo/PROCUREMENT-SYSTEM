@@ -26,7 +26,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   const userCode = `NV00${currentUser?.maNguoiDung || 1}`;
-  const roleName = currentUser?.vaiTros?.[0]?.tenVaiTro || 'Nhân viên';
+  const rawRoleName = currentUser?.vaiTros?.[0]?.tenVaiTro || 'Nhân viên';
+  const roleName = rawRoleName.replace(/\s*\(Người duyệt cấp [12]\)\s*/gi, '').trim();
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-20 px-8 flex items-center justify-between">
@@ -56,7 +57,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               {currentUser.hoVaTen}
             </span>
             <span className="text-xs text-slate-500 mt-0.5">
-              {userCode} ({roleName})
+              {userCode}{currentUser.phongBan ? ` · ${currentUser.phongBan}` : ''} ({roleName})
             </span>
           </div>
 
