@@ -46,7 +46,7 @@ HeThongMuaSamNoiBo/
 Trước khi cài đặt, hãy đảm bảo máy tính đã cài đặt:
 
 - **Java Development Kit (JDK) 17** trở lên
-- **Node.js 18+** và **npm**
+- **Node.js 18+ tải node JS về** và **npm cái này tí nó tự tải ở bước**
 - **MySQL Server** (hoặc **XAMPP** với dịch vụ MySQL chạy ở cổng `3306`)
 - **Git**
 
@@ -54,67 +54,32 @@ Trước khi cài đặt, hãy đảm bảo máy tính đã cài đặt:
 
 ## Hướng dẫn cài đặt & chạy dự án
 
-### 1. Clone repository
-
+### 1. Clone repo
 ```bash
 git clone https://github.com/nahcmeo/PROCUREMENT-SYSTEM.git
 cd PROCUREMENT-SYSTEM
 ```
 
-### 2. Cấu hình cơ sở dữ liệu (MySQL)
+### 2. Database (MySQL)
+- Bật MySQL và Apache trên cổng `3306` (XAMPP hoặc MySQL Service).
 
-1. Khởi động **MySQL** (ví dụ qua XAMPP Control Panel hoặc MySQL Service trên cổng `3306`).
-2. Mặc định trong `src/main/resources/application.properties`:
-   - URL: `jdbc:mysql://127.0.0.1:3306/he_thong_mua_sam_noi_bo?createDatabaseIfNotExist=true...`
-   - Username: `root`
-   - Password: *(để trống)*
-   - Hibernate tự động tạo/cập nhật bảng (`spring.jpa.hibernate.ddl-auto=update`) và tự động tạo database `he_thong_mua_sam_noi_bo` nếu chưa tồn tại.
-3. Nếu MySQL của bạn dùng tài khoản/mật khẩu khác, hãy cập nhật `spring.datasource.username` và `spring.datasource.password` trong `src/main/resources/application.properties`.
-
-### 3. Chạy Backend (Spring Boot)
-
-Tại thư mục gốc của dự án:
-
-**Trên Windows (PowerShell / CMD):**
+### 3. Chạy Backend (Vào thu mục dự án ấn chuột phải xong có mục OPEN TERMINAL, mở 2 cửa sổ terminal 1 cái dán lệnh chạy backend 1 cái dán lệnh chạy frontend)
 ```powershell
+# Windows
 .\mvnw.cmd spring-boot:run
+
 ```
-
-**Trên macOS / Linux:**
-```bash
-./mvnw spring-boot:run
-```
-
-Backend sẽ khởi chạy tại: `http://localhost:8080`
-
-### 4. Cài đặt & chạy Frontend (React + Vite)
-
-Mở một terminal mới, di chuyển vào thư mục `frontend`:
-
+### 4. Chạy Frontend (Vào thu mục dự án ấn chuột phải xong có mục OPEN TERMINAL, mở 2 cửa sổ terminal 1 cái dán lệnh chạy backend 1 cái dán lệnh chạy frontend)
+Mở terminal mới:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+cái npm install này chỉ cần chạy 1 lần 
+Frontend chạy tại, copy link này vào dán lên: `http://localhost:5173`
 
-Frontend sẽ khởi chạy ở chế độ phát triển (mặc định `http://localhost:5173`).
-
-Để build bản production cho Frontend:
-```bash
-npm run build
-```
-
----
-
-## Chạy kiểm thử (Tests)
-
-**Backend tests (JUnit / Spring Boot Test với H2 in-memory):**
+### 5. Chạy Test (Backend)
 ```powershell
 .\mvnw.cmd test
-```
-
-**Frontend tests:**
-```bash
-cd frontend
-npm test
 ```
