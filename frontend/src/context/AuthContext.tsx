@@ -37,17 +37,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       .then(res => {
         if (res.data && Array.isArray(res.data)) {
           setUsers(res.data);
-          // Nếu user đang lưu trong phiên không còn tồn tại trong DB, tự động đăng xuất
+          // Nếu user đang lưu trong phiên không còn tồn tại trong DB hoặc bị khóa, tự động đăng xuất; ngược lại đồng bộ lại thông tin và vai trò mới nhất
           const saved = localStorage.getItem('procurehub_user');
           if (saved) {
             try {
               const parsed = JSON.parse(saved);
-              const stillExists = res.data.some(u => u.tenDangNhap === parsed.tenDangNhap);
-              if (!stillExists) {
+              const matched = res.data.find(u => u.tenDangNhap === parsed.tenDangNhap);
+              if (!matched || matched.trangThai === false) {
                 setCurrentUser(null);
                 localStorage.removeItem('procurehub_user');
+              } else {
+                setCurrentUser(matched);
+                localStorage.setItem('procurehub_user', JSON.stringify(matched));
               }
             } catch (e) {
+              setCurrentUser(null);
               localStorage.removeItem('procurehub_user');
             }
           }

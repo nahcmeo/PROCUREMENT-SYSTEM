@@ -215,7 +215,7 @@ class SourcifyBusinessLogicIntegrationTest {
         mockMvc.perform(delete("/api/yeu-cau-mua-sam/" + pr30Id))
                 .andExpect(status().isBadRequest());
 
-        // 3. Tạo PR 100tr (vượt hạn mức TP 50tr) -> TP CNTT bị chặn, Giám đốc duyệt được
+        // 3. Tạo PR 100tr (vượt hạn mức TP 50tr) -> TP CNTT duyệt cấp 1 chuyển Giám đốc (CHO_DUYET_CAP_2), sau đó Giám đốc duyệt (DA_DUYET)
         MvcResult pr100Res = mockMvc.perform(post("/api/yeu-cau-mua-sam")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -227,11 +227,26 @@ class SourcifyBusinessLogicIntegrationTest {
                 .andReturn();
         long pr100Id = objectMapper.readTree(pr100Res.getResponse().getContentAsString()).get("maYeuCau").asLong();
 
+        // Giám đốc chưa thể duyệt khi Trưởng phòng chưa duyệt cấp 1 -> 400
+        mockMvc.perform(post("/api/yeu-cau-mua-sam/" + pr100Id + "/phe-duyet")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("maNguoiDung", giamDoc.getMaNguoiDung(), "quyetDinh", "PHE_DUYET"))))
+                .andExpect(status().isBadRequest());
+
+        // TP CNTT duyệt cấp 1 -> 200 CHO_DUYET_CAP_2
         mockMvc.perform(post("/api/yeu-cau-mua-sam/" + pr100Id + "/phe-duyet")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("maNguoiDung", tpIt.getMaNguoiDung(), "quyetDinh", "PHE_DUYET"))))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trangThai").value("CHO_DUYET_CAP_2"));
 
+        // TP CNTT không thể duyệt lại ở trạng thái CHO_DUYET_CAP_2 -> 403
+        mockMvc.perform(post("/api/yeu-cau-mua-sam/" + pr100Id + "/phe-duyet")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("maNguoiDung", tpIt.getMaNguoiDung(), "quyetDinh", "PHE_DUYET"))))
+                .andExpect(status().isForbidden());
+
+        // Giám đốc duyệt cấp 2 -> 200 DA_DUYET
         mockMvc.perform(post("/api/yeu-cau-mua-sam/" + pr100Id + "/phe-duyet")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("maNguoiDung", giamDoc.getMaNguoiDung(), "quyetDinh", "PHE_DUYET"))))
@@ -555,6 +570,64 @@ class SourcifyBusinessLogicIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("maYeuCau", prId, "maNguoiDung", purchaser.getMaNguoiDung()))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nhaCungCap.maNhaCungCap").value(nccB.getMaNhaCungCap()));
+    }
+
+    @Test
+    void rbacAccessControlForAdminAndApprovalLimitApis() throws Exception {
+        // 1. Không có header X-User-Id -> 401 Unauthorized
+        mockMvc.perform(get("/api/han-muc"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/nguoi-dung"))
+                .andExpect(status().isUnauthorized());
+
+        // 2. Tài khoản bị khóa -> 401 Unauthorized
+        mockMvc.perform(get("/api/han-muc")
+                        .header("X-User-Id", lockedUser.getMaNguoiDung()))
+                .andExpect(status().isUnauthorized());
+
+        // 3. Nhân viên (NHAN_VIEN_YEU_CAU) gọi GET/POST /api/han-muc và GET /api/nguoi-dung -> 403 Forbidden
+        mockMvc.perform(get("/api/han-muc")
+                        .header("X-User-Id", reqIt.getMaNguoiDung()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/han-muc")
+                        .header("X-User-Id", reqIt.getMaNguoiDung())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "phongBan", "Phòng Kế toán",
+                                "maVaiTro", "TRUONG_PHONG",
+                                "soTienToiThieu", 0,
+                                "soTienToiDa", 10000000
+                        ))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/nguoi-dung")
+                        .header("X-User-Id", reqIt.getMaNguoiDung()))
+                .andExpect(status().isForbidden());
+
+        // 4. Trưởng phòng (TRUONG_PHONG) được xem GET /api/han-muc (200), nhưng không được POST /api/han-muc hay GET /api/nguoi-dung (403)
+        mockMvc.perform(get("/api/han-muc")
+                        .header("X-User-Id", tpIt.getMaNguoiDung()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/han-muc")
+                        .header("X-User-Id", tpIt.getMaNguoiDung())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "phongBan", "Phòng Kế toán",
+                                "maVaiTro", "TRUONG_PHONG",
+                                "soTienToiThieu", 0,
+                                "soTienToiDa", 10000000
+                        ))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/nguoi-dung")
+                        .header("X-User-Id", tpIt.getMaNguoiDung()))
+                .andExpect(status().isForbidden());
+
+        // 5. ADMIN được phép truy cập đầy đủ cả /api/han-muc và /api/nguoi-dung -> 200 OK
+        mockMvc.perform(get("/api/han-muc")
+                        .header("X-User-Id", adminUser.getMaNguoiDung()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/nguoi-dung")
+                        .header("X-User-Id", adminUser.getMaNguoiDung()))
+                .andExpect(status().isOk());
     }
 
     private long createAndApprovePr(String title, int qty, long unitPrice) throws Exception {
