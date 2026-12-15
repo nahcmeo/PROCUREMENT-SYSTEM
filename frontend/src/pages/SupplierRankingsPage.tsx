@@ -206,9 +206,9 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
   // Rating Modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [selectedSupplierId, setSelectedSupplierId] = useState<number | ''>('');
-  const [scoreQuality, setScoreQuality] = useState<number>(8.5);
-  const [scorePrice, setScorePrice] = useState<number>(8.0);
-  const [scoreDelivery, setScoreDelivery] = useState<number>(9.0);
+  const [scoreQuality, setScoreQuality] = useState<number>(10);
+  const [scorePrice, setScorePrice] = useState<number>(10);
+  const [scoreDelivery, setScoreDelivery] = useState<number>(10);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -307,9 +307,9 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
     } else {
       setSelectedSupplierId(suppliers[0]?.maNhaCungCap || '');
     }
-    setScoreQuality(8.5);
-    setScorePrice(8.0);
-    setScoreDelivery(9.0);
+    setScoreQuality(10);
+    setScorePrice(10);
+    setScoreDelivery(10);
     setFormError(null);
     setIsModalOpen(true);
   };
@@ -385,15 +385,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
             Theo dõi năng lực đối tác dựa trên 3 tiêu chí: Chất lượng sản phẩm, Độ cạnh tranh về giá và Tiến độ giao hàng.
           </p>
         </div>
-        {canRate && (
-          <button
-            onClick={() => handleOpenRate()}
-            className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg inline-flex items-center gap-2 shadow-xs transition cursor-pointer self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Chấm điểm nhà cung cấp</span>
-          </button>
-        )}
       </div>
 
       {/* Top 3 Podium Cards - Bám sát 100% wireframe */}
@@ -625,15 +616,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                           >
                             <History className="w-4 h-4" />
                           </button>
-                          {canRate && (
-                            <button
-                              onClick={() => handleOpenRate(r.maNhaCungCap)}
-                              title="Chấm điểm nhà cung cấp này"
-                              className="p-1.5 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition cursor-pointer"
-                            >
-                              <PlusCircle className="w-4 h-4" />
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -666,20 +648,11 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
             <form onSubmit={handleSubmitScore} className="space-y-5">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Nhà cung cấp được đánh giá *
+                  Nhà cung cấp được đánh giá
                 </label>
-                <select
-                  value={selectedSupplierId}
-                  onChange={(e) => setSelectedSupplierId(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                >
-                  <option value="">-- Chọn nhà cung cấp --</option>
-                  {suppliers.map(s => (
-                    <option key={s.maNhaCungCap} value={s.maNhaCungCap}>
-                      {s.tenNhaCungCap}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 font-semibold">
+                  {suppliers.find((s) => s.maNhaCungCap === Number(selectedSupplierId))?.tenNhaCungCap || '—'}
+                </div>
               </div>
 
               {/* Sliders */}

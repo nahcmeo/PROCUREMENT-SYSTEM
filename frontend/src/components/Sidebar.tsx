@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   FileText,
@@ -42,6 +42,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse 
 }) => {
   const { currentUser, logout } = useAuth();
+  const location = useLocation();
   const userRoles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
   const isOnlyRequester = userRoles.includes('NHAN_VIEN_YEU_CAU') && 
     !userRoles.some(r => ['TRUONG_PHONG', 'GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
@@ -84,12 +85,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           label: 'Yêu cầu báo giá',
           icon: FileSpreadsheet,
           roles: ['NHAN_VIEN_MUA_HANG', 'ADMIN']
-        },
-        {
-          to: '/so-sanh-bao-gia',
-          label: 'So sánh báo giá',
-          icon: ArrowLeftRight,
-          roles: ['NHAN_VIEN_MUA_HANG', 'TRUONG_PHONG', 'GIAM_DOC', 'ADMIN']
         },
         {
           to: '/don-mua-hang',
@@ -175,6 +170,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {/* ITEMS */}
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
+                  const isQuoteCompareActive =
+                    item.to === '/bao-gia' && location.pathname.startsWith('/so-sanh-bao-gia');
                   return (
                     <NavLink
                       key={item.to}
@@ -182,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       title={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         `flex items-center ${collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2'} rounded-lg text-xs font-medium transition-all ${
-                          isActive
+                          isActive || isQuoteCompareActive
                             ? 'bg-indigo-50 text-indigo-600 font-semibold shadow-2xs'
                             : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                         }`

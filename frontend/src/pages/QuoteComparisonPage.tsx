@@ -36,6 +36,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingPR, setLoadingPR] = useState<boolean>(false);
   const [selectingId, setSelectingId] = useState<number | null>(null);
+  const [confirmQuote, setConfirmQuote] = useState<BaoGia | null>(null);
   const [showAllInMatrix, setShowAllInMatrix] = useState<boolean>(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; title: string; desc?: string } | null>(null);
 
@@ -67,6 +68,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
       const poPrIds = new Set<number>();
       if (Array.isArray(ordersRes.data)) {
         ordersRes.data.forEach((o: any) => {
+          if (o.trangThai === 'DA_HUY') return;
           const prId = o.yeuCauMuaSam?.maYeuCau;
           if (prId) poPrIds.add(Number(prId));
         });
@@ -128,8 +130,9 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
     try {
       const res = await api.get<{ yeuCau: YeuCauMuaSam; baoGiaList: BaoGia[] }>(`/bao-gia/so-sanh/${prId}`);
       setCurrentPR(res.data.yeuCau);
+      const quotedOnly = (res.data.baoGiaList || []).filter((q) => (q.tongTienBaoGia ?? 0) > 0);
       // Keep stable price order (lowest -> highest) so selecting a supplier doesn't jump rows around
-      const sorted = [...(res.data.baoGiaList || [])].sort(
+      const sorted = [...quotedOnly].sort(
         (a, b) => a.tongTienBaoGia - b.tongTienBaoGia
       );
       setQuotes(sorted);
@@ -253,36 +256,24 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
 
       {/* Header & PR Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[24px] font-bold text-[#0f172a] tracking-[-0.6px] leading-[32px]">
-            So sánh báo giá
-          </h1>
-          <p className="text-[13px] text-[#64748b] leading-[19.5px] mt-0.5">
-            Xếp hạng các nhà cung cấp theo tổng giá chào và đối chiếu chi tiết từng mặt hàng để chốt thầu.
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto min-w-0">
-          <label htmlFor="pr-selector" className="text-[13px] text-[#64748b] whitespace-nowrap">
-            Phiếu yêu cầu:
-          </label>
-          <select
-            id="pr-selector"
-            aria-label="Chọn phiếu yêu cầu mua sắm"
-            value={selectedPRId || ''}
-            onChange={(e) => e.target.value && handleSelectPR(Number(e.target.value))}
-            className="w-full sm:w-80 max-w-full px-3 py-2 bg-white border border-[#e2e8f0] rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] text-[13px] text-[#0f172a] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4f46e5]"
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/bao-gia')}
+            title="Quay lại Yêu cầu báo giá"
+            aria-label="Quay lại Yêu cầu báo giá"
+            className="mt-0.5 p-2 rounded-lg border border-[#e2e8f0] bg-white text-[#475569] hover:text-[#0f172a] hover:bg-[#f8fafc] transition-colors cursor-pointer"
           >
-            {prsWithQuotes.length === 0 ? (
-              <option value="">Không có phiếu PR phù hợp</option>
-            ) : (
-              prsWithQuotes.map(pr => (
-                <option key={pr.maYeuCau} value={pr.maYeuCau}>
-                  {formatPRCode(pr)} – {pr.tieuDe || 'Phiếu yêu cầu'}
-                </option>
-              ))
-            )}
-          </select>
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h1 className="text-[24px] font-bold text-[#0f172a] tracking-[-0.6px] leading-[32px]">
+              So sánh báo giá
+            </h1>
+            <p className="text-[13px] text-[#64748b] leading-[19.5px] mt-0.5">
+              Xếp hạng các nhà cung cấp theo tổng giá chào và đối chiếu chi tiết từng mặt hàng để chốt thầu.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -389,7 +380,12 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                     const decimals = absPct < 0.01 ? 3 : absPct < 0.1 ? 2 : 1;
                     const pctLabel = `${variance < 0 ? '-' : '+'}${absPct.toFixed(decimals)}%`;
                     const rank = rankings[q.nhaCungCap?.maNhaCungCap];
-                    const canSelect = canChooseSupplier && !prIdsWithPO.has(currentPR?.maYeuCau ?? -1);
+                    const hasWinner = quotes.some((item) => item.duocLuaChon);
+                    const canSelect =
+                      canChooseSupplier &&
+                      !hasWinner &&
+                      quotes.length >= 2 &&
+                      !prIdsWithPO.has(currentPR?.maYeuCau ?? -1);
 
                     return (
                       <div
@@ -397,7 +393,9 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                         className={`min-w-[290px] flex-1 rounded-[12px] p-[21px] flex flex-col justify-between transition-all duration-200 ${
                           isWinner
                             ? 'bg-[#f5f5ff] border-2 border-[#4f46e5] shadow-[0px_4px_12px_-2px_rgba(79,70,229,0.12),0px_2px_6px_-1px_rgba(79,70,229,0.08)]'
-                            : 'bg-white border border-[#e2e8f0] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-slate-300'
+                            : hasWinner
+                              ? 'bg-white border border-[#e2e8f0] opacity-55 hover:opacity-85 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]'
+                              : 'bg-white border border-[#e2e8f0] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-slate-300'
                         }`}
                       >
                         <div>
@@ -479,7 +477,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                           {canSelect && !isWinner && (
                             <button
                               type="button"
-                              onClick={() => handleChooseSupplier(q.maBaoGia!)}
+                              onClick={() => setConfirmQuote(q)}
                               disabled={selectingId !== null}
                               className="mt-4 w-full h-9 rounded-[8px] text-[13px] font-medium bg-white hover:bg-indigo-50 text-[#4f46e5] border border-[#e2e8f0] hover:border-[#4f46e5] transition-colors cursor-pointer disabled:opacity-50"
                             >
@@ -649,6 +647,47 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
             </div>
           )}
         </>
+      )}
+
+      {confirmQuote && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e2e8f0]">
+            <h3 className="text-[17px] font-bold text-[#0f172a]">
+              Xác nhận chọn nhà cung cấp
+            </h3>
+            <p className="mt-2 text-[14px] text-[#475569] leading-relaxed">
+              Bạn có chắc chắn muốn chọn nhà cung cấp{' '}
+              <span className="font-semibold text-[#0f172a]">
+                {confirmQuote.nhaCungCap?.tenNhaCungCap}
+              </span>{' '}
+              với tổng giá báo{' '}
+              <span className="font-semibold text-[#4f46e5]">
+                {formatCurrency(confirmQuote.tongTienBaoGia)}
+              </span>{' '}
+              không?
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmQuote(null)}
+                className="px-4 py-2 rounded-lg border border-[#e2e8f0] text-[13px] font-medium text-[#475569] hover:bg-[#f8fafc] cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = confirmQuote.maBaoGia!;
+                  setConfirmQuote(null);
+                  handleChooseSupplier(id);
+                }}
+                className="px-4 py-2 rounded-lg bg-[#4f46e5] text-[13px] font-semibold text-white hover:bg-[#4338ca] cursor-pointer"
+              >
+                Xác nhận chọn
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
