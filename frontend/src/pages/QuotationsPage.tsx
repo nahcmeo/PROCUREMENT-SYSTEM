@@ -375,24 +375,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
             Quản lý báo giá theo từng phiếu mua sắm để dễ đối chiếu và chọn nhà cung cấp
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/so-sanh-bao-gia')}
-            className="bg-white border border-[#c7d2fe] hover:bg-indigo-50/40 text-[#4f46e5] font-medium rounded-[8px] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] px-4 py-2 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap text-[14px] leading-[20px] transition-colors"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-[#4f46e5] shrink-0" />
-            <span>So sánh báo giá</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOpenCreate()}
-            className="bg-[#4f46e5] hover:bg-[#4338ca] text-white font-medium rounded-[8px] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] px-4 py-2 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap text-[14px] leading-[20px] transition-colors"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>Nhập báo giá</span>
-          </button>
-        </div>
       </div>
 
       {/* Filter & Search Bar */}
@@ -511,7 +493,14 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
               >
                 {/* PR Header Area */}
                 <div
+                  onClick={() => {
+                    if (groupQuotes.length > 0 && pr.maYeuCau) {
+                      navigate(`/so-sanh-bao-gia?prId=${pr.maYeuCau}`);
+                    }
+                  }}
                   className={`bg-[#eef0ff] border-l-4 pl-6 pr-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+                    groupQuotes.length > 0 && pr.maYeuCau ? 'cursor-pointer hover:bg-[#e5e8ff] transition-colors' : ''
+                  } ${
                     hasSelected ? 'border-l-[#16a34a]' : 'border-l-[#f59e0b]'
                   }`}
                 >
@@ -576,7 +565,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                         <ChevronDown className="w-3.5 h-3.5 text-[#334155]" />
                       )}
                     </button>
-                    {!hasSelected && pr.maYeuCau && (
+                    {!hasSelected && pr.trangThai !== 'DA_CHON_NCC' && pr.trangThai !== 'DA_HOAN_THANH' && pr.maYeuCau && (
                       <button
                         type="button"
                         onClick={() => handleOpenCreate(pr.maYeuCau)}
@@ -592,7 +581,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                         onClick={() => navigate(`/so-sanh-bao-gia?prId=${pr.maYeuCau}`)}
                         className="text-[12px] leading-[16px] font-semibold text-[#4f46e5] hover:text-[#4338ca] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                       >
-                        <span>{hasSelected ? 'Xem so sánh' : 'So sánh & Chọn NCC'}</span>
+                        <span>{hasSelected || pr.trangThai === 'DA_CHON_NCC' || pr.trangThai === 'DA_HOAN_THANH' ? 'Xem so sánh' : 'So sánh & Chọn NCC'}</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     )}
@@ -665,7 +654,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                                     </button>
 
-                                    {!hasSelected && (
+                                    {!hasSelected && pr.trangThai !== 'DA_CHON_NCC' && pr.trangThai !== 'DA_HOAN_THANH' && (
                                       <>
                                         <button
                                           type="button"
