@@ -16,6 +16,8 @@ import { SupplierRankingsPage } from './pages/SupplierRankingsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { CategoriesProductsPage } from './pages/CategoriesProductsPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { RoleRoute } from './components/RoleRoute';
+import { ROUTE_PERMISSIONS } from './config/routePermissions';
 
 const AppContent: React.FC = () => {
   const { currentUser } = useAuth();
@@ -93,31 +95,51 @@ const AppContent: React.FC = () => {
             {/* UC 3.3.5 & 3.3.6: Yêu cầu mua sắm */}
             <Route 
               path="/yeu-cau-mua-sam" 
-              element={<PurchaseRequestsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/yeu-cau-mua-sam']} defaultRoute={getDefaultRoute()}>
+                  <PurchaseRequestsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.7: Phê duyệt yêu cầu theo hạn mức */}
             <Route 
               path="/phe-duyet" 
-              element={<ApprovalRequestsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/phe-duyet']} defaultRoute={getDefaultRoute()}>
+                  <ApprovalRequestsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.2: Quản lý tài khoản & Phân quyền */}
             <Route 
               path="/tai-khoan" 
-              element={<UsersManagementPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/tai-khoan']} defaultRoute={getDefaultRoute()}>
+                  <UsersManagementPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.3: Cài đặt hạn mức phê duyệt */}
             <Route 
               path="/han-muc" 
-              element={<ApprovalLimitsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/han-muc']} defaultRoute={getDefaultRoute()}>
+                  <ApprovalLimitsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.4: Quản lý hồ sơ nhà cung cấp */}
             <Route 
               path="/nha-cung-cap" 
-              element={<SuppliersPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/nha-cung-cap']} defaultRoute={getDefaultRoute()}>
+                  <SuppliersPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
             <Route 
               path="/ho-so-nha-cung-cap" 
@@ -127,37 +149,61 @@ const AppContent: React.FC = () => {
             {/* UC 3.3.8 & 3.3.9: Quản lý báo giá & Lập RFQ */}
             <Route 
               path="/bao-gia" 
-              element={<QuotationsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/bao-gia']} defaultRoute={getDefaultRoute()}>
+                  <QuotationsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.10 & 3.3.12: So sánh báo giá & Lựa chọn NCC */}
             <Route 
               path="/so-sanh-bao-gia" 
-              element={<QuoteComparisonPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/so-sanh-bao-gia']} defaultRoute={getDefaultRoute()}>
+                  <QuoteComparisonPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.13 & 3.3.14: Quản lý đơn mua hàng PO & Nghiệm thu */}
             <Route 
               path="/don-mua-hang" 
-              element={<PurchaseOrdersPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/don-mua-hang']} defaultRoute={getDefaultRoute()}>
+                  <PurchaseOrdersPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.11: Xếp hạng & Đánh giá nhà cung cấp */}
             <Route 
               path="/xep-hang-ncc" 
-              element={<SupplierRankingsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/xep-hang-ncc']} defaultRoute={getDefaultRoute()}>
+                  <SupplierRankingsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* UC 3.3.15: Báo cáo thống kê */}
             <Route 
               path="/bao-cao" 
-              element={<ReportsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/bao-cao']} defaultRoute={getDefaultRoute()}>
+                  <ReportsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
 
             {/* Quản lý Danh mục & Sản phẩm */}
             <Route 
               path="/danh-muc-san-pham" 
-              element={<CategoriesProductsPage onBreadcrumbChange={handleBreadcrumbChange} />} 
+              element={
+                <RoleRoute allowedRoles={ROUTE_PERMISSIONS['/danh-muc-san-pham']} defaultRoute={getDefaultRoute()}>
+                  <CategoriesProductsPage onBreadcrumbChange={handleBreadcrumbChange} />
+                </RoleRoute>
+              } 
             />
             <Route 
               path="/danh-muc" 

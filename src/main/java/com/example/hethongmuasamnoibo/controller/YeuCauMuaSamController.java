@@ -377,8 +377,11 @@ public class YeuCauMuaSamController {
 
         BigDecimal amount = pr.getTongTienDuKien() != null ? pr.getTongTienDuKien() : BigDecimal.ZERO;
 
-        if (isDirector && !isAdmin && "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai()) && amount.compareTo(npd1Max) <= 0) {
-            return ResponseEntity.badRequest().body("Yêu cầu nằm trong hạn mức của Trưởng phòng (" + npd1Max + "), vui lòng để Trưởng phòng phê duyệt");
+        if (isDirector && !isAdmin && "CHO_DUYET".equalsIgnoreCase(pr.getTrangThai())) {
+            if (amount.compareTo(npd1Max) <= 0) {
+                return ResponseEntity.badRequest().body("Yêu cầu nằm trong hạn mức của Trưởng phòng (" + npd1Max + "), vui lòng để Trưởng phòng phê duyệt");
+            }
+            return ResponseEntity.badRequest().body("Yêu cầu cần Trưởng phòng phê duyệt cấp 1 trước khi chuyển Ban Giám Đốc");
         }
 
         if ("TU_CHOI".equalsIgnoreCase(quyetDinh)) {
@@ -396,9 +399,10 @@ public class YeuCauMuaSamController {
             } else {
                 // Trưởng phòng duyệt (NPD1)
                 if (amount.compareTo(npd1Max) > 0) {
-                    return ResponseEntity.badRequest().body("Số tiền yêu cầu vượt quá hạn mức phê duyệt của bạn");
+                    pr.setTrangThai("CHO_DUYET_CAP_2");
+                } else {
+                    pr.setTrangThai("DA_DUYET");
                 }
-                pr.setTrangThai("DA_DUYET");
             }
         }
         YeuCauMuaSam updatedPr = yeuCauMuaSamRepository.save(pr);

@@ -217,8 +217,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
   const canCurrentUserApproveItem = (pr: any) => {
     if (!isSameDepartment(pr)) return false;
     if (isDirector) {
-      const tpLimit = getDeptTpLimit(pr?.nguoiYeuCau?.phongBan);
-      return pr.trangThai === 'CHO_DUYET_CAP_2' || (pr.trangThai === 'CHO_DUYET' && (Number(pr.tongTienDuKien) || 0) > tpLimit);
+      return pr.trangThai === 'CHO_DUYET_CAP_2';
     }
     if (isAdmin) return pr.trangThai === 'CHO_DUYET' || pr.trangThai === 'CHO_DUYET_CAP_2';
     return pr.trangThai === 'CHO_DUYET';
@@ -1022,7 +1021,9 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               <div className="text-sm text-slate-900 flex-1">
                 <p className="font-semibold text-balance">Phiếu vượt hạn mức phê duyệt của bạn ({formatMoney(approverLimit)})</p>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Tổng dự kiến là {formatMoney(selectedPR.tongTienDuKien)}. Bạn không thể phê duyệt phiếu vượt quá hạn mức cho phép.
+                  {!isDirector && !isAdmin
+                    ? `Tổng dự kiến là ${formatMoney(selectedPR.tongTienDuKien)}. Bạn chỉ có quyền duyệt cấp 1 và chuyển lên Ban Giám Đốc phê duyệt quyết định cuối cùng.`
+                    : `Tổng dự kiến là ${formatMoney(selectedPR.tongTienDuKien)}. Bạn không thể phê duyệt phiếu vượt quá hạn mức cho phép.`}
                 </p>
               </div>
             </div>
@@ -1175,13 +1176,23 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
 
               <button
                 type="button"
-                disabled={(Number(selectedPR.tongTienDuKien) || 0) > approverLimit}
+                disabled={isDirector && (Number(selectedPR.tongTienDuKien) || 0) > approverLimit}
                 onClick={() => setConfirmModal({ isOpen: true, type: 'PHE_DUYET' })}
-                title={(Number(selectedPR.tongTienDuKien) || 0) > approverLimit ? 'Phiếu vượt hạn mức phê duyệt của bạn' : undefined}
+                title={
+                  isDirector && (Number(selectedPR.tongTienDuKien) || 0) > approverLimit
+                    ? 'Phiếu vượt hạn mức phê duyệt của bạn'
+                    : !isDirector && !isAdmin && (Number(selectedPR.tongTienDuKien) || 0) > approverLimit
+                    ? 'Duyệt cấp 1 và chuyển lên Ban Giám Đốc phê duyệt'
+                    : undefined
+                }
                 className="w-full sm:w-auto justify-center h-10 px-6 rounded-lg bg-[#15803D] hover:bg-[#166534] active:bg-[#14532D] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-medium text-sm inline-flex items-center gap-2 cursor-pointer transition-colors shadow-sm whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Phê duyệt yêu cầu</span>
+                <span>
+                  {!isDirector && !isAdmin && (Number(selectedPR.tongTienDuKien) || 0) > approverLimit
+                    ? 'Duyệt & Chuyển Giám đốc'
+                    : 'Phê duyệt yêu cầu'}
+                </span>
               </button>
             </div>
           </div>
