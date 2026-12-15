@@ -77,7 +77,7 @@ npm install
 npm run dev
 ```
 cái npm install này chỉ cần chạy 1 lần 
-Frontend chạy tại, copy link này vào dán lên: `http://localhost:5173`
+Frontend chạy tại, copy link này vào dán lên trình duyệt là ra: `http://localhost:5173`
 
 ### 5. Chạy Test (Backend)
 ```powershell
