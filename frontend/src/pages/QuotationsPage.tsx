@@ -493,14 +493,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
               >
                 {/* PR Header Area */}
                 <div
-                  onClick={() => {
-                    if (groupQuotes.length > 0 && pr.maYeuCau) {
-                      navigate(`/so-sanh-bao-gia?prId=${pr.maYeuCau}`);
-                    }
-                  }}
                   className={`bg-[#eef0ff] border-l-4 pl-6 pr-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-                    groupQuotes.length > 0 && pr.maYeuCau ? 'cursor-pointer hover:bg-[#e5e8ff] transition-colors' : ''
-                  } ${
                     hasSelected ? 'border-l-[#16a34a]' : 'border-l-[#f59e0b]'
                   }`}
                 >
@@ -509,7 +502,16 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                       <span className="text-[12px] leading-[16px] font-semibold tracking-[0.3px] px-[11px] py-[3px] bg-white border border-[#e2e8f0]/80 text-[#475569] rounded-[4px] tabular-nums">
                         {prCode}
                       </span>
-                      <h2 className="text-[16px] leading-[24px] font-bold text-[#111827] truncate">
+                      <h2
+                        onClick={() => {
+                          if (groupQuotes.length > 0 && pr.maYeuCau) {
+                            navigate(`/so-sanh-bao-gia?prId=${pr.maYeuCau}`);
+                          }
+                        }}
+                        className={`text-[16px] leading-[24px] font-bold text-[#111827] truncate ${
+                          groupQuotes.length > 0 && pr.maYeuCau ? 'cursor-pointer hover:text-[#4f46e5] transition-colors' : ''
+                        }`}
+                      >
                         {pr.tieuDe || 'Phiếu yêu cầu mua sắm'}
                       </h2>
                     </div>
@@ -555,7 +557,10 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                   <div className="flex items-center gap-3 shrink-0">
                     <button
                       type="button"
-                      onClick={() => togglePrExpand(pr.maYeuCau)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        togglePrExpand(pr.maYeuCau);
+                      }}
                       className="bg-white border border-[#e2e8f0] hover:bg-slate-50 shadow-[0px_1px_1px_rgba(0,0,0,0.05)] text-[#334155] text-[12px] leading-[16px] font-semibold px-3 py-[7px] rounded-[8px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                     >
                       <span>{expandedPrIds.has(pr.maYeuCau ?? -1) ? 'Thu gọn NCC' : `Xem NCC (${groupQuotes.length})`}</span>
@@ -568,7 +573,10 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                     {!hasSelected && pr.trangThai !== 'DA_CHON_NCC' && pr.trangThai !== 'DA_HOAN_THANH' && pr.maYeuCau && (
                       <button
                         type="button"
-                        onClick={() => handleOpenCreate(pr.maYeuCau)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenCreate(pr.maYeuCau);
+                        }}
                         className="bg-white border border-[#e2e8f0] hover:bg-slate-50 shadow-[0px_1px_1px_rgba(0,0,0,0.05)] text-[#334155] text-[12px] leading-[16px] font-semibold px-[15px] py-[7px] rounded-[8px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5 text-[#334155]" />
@@ -603,7 +611,10 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                     {pr.maYeuCau && (
                       <button
                         type="button"
-                        onClick={() => handleOpenCreate(pr.maYeuCau)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenCreate(pr.maYeuCau);
+                        }}
                         className="text-xs font-semibold text-[#4f46e5] hover:text-[#4338ca] inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"
                       >
                         <span>Nhập báo giá đầu tiên</span>
