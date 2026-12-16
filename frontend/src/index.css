@@ -46,7 +46,6 @@
   --procurement-semantic-status-rejected-text: var(--procurement-primitives-red-700);
 }
 
-/* ÁP DỤNG TRIỆT ĐỂ FONT 'Be Vietnam Pro' CHO TOÀN BỘ PHẦN TỬ TRÊN TRANG */
 html,
 body,
 #root,
@@ -78,7 +77,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom sleek rating range slider */
 input[type="range"].rating-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -138,7 +136,6 @@ input[type="range"].rating-slider::-moz-range-thumb:hover {
   transform: scale(1.15);
 }
 
-/* Custom sleek thin scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -154,7 +151,6 @@ input[type="range"].rating-slider::-moz-range-thumb:hover {
   background: #94a3b8;
 }
 
-/* Purposeful Operate-mode motion primitives */
 @keyframes operate-view-enter {
   from {
     opacity: 0;
@@ -238,7 +234,6 @@ input[type="range"].rating-slider::-moz-range-thumb:hover {
   }
 }
 
-/* View Transitions for Overdrive report panels */
 ::view-transition-old(report-transactions-panel),
 ::view-transition-new(report-transactions-panel) {
   animation-duration: 200ms;
@@ -251,4 +246,3 @@ input[type="range"].rating-slider::-moz-range-thumb:hover {
     animation-duration: 1ms;
   }
 }
-

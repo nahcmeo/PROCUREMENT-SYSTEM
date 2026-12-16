@@ -42,7 +42,6 @@ const AppContent: React.FC = () => {
     setBreadcrumbState({ sub, show });
   }, []);
 
-  // Xác định tiêu đề module theo đường dẫn
   const getPageTitle = (path: string) => {
     if (path.startsWith('/tai-khoan')) return 'Quản lý tài khoản & Phân quyền';
     if (path.startsWith('/han-muc')) return 'Cài đặt hạn mức phê duyệt';
@@ -60,7 +59,6 @@ const AppContent: React.FC = () => {
 
   const currentTitle = getPageTitle(location.pathname);
 
-  // Xác định đường dẫn mặc định khi đăng nhập theo vai trò
   const getDefaultRoute = () => {
     const roles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
     if (roles.includes('ADMIN')) return '/tai-khoan';
@@ -68,17 +66,14 @@ const AppContent: React.FC = () => {
     return '/yeu-cau-mua-sam';
   };
 
-  // Nếu chưa đăng nhập, hiển thị màn hình Đăng nhập
   if (!currentUser) {
     return <LoginPage />;
   }
 
   return (
     <div className="min-h-screen flex bg-slate-50 font-sans antialiased text-slate-800">
-      {/* 1. SIDEBAR TRÁI TOÀN BỘ CHIỀU CAO */}
       <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
       
-      {/* 2. KHỐI NỘI DUNG BÊN PHẢI (Offset bằng độ rộng Sidebar: pl-64 hoặc pl-16) */}
       <div className={`flex-1 flex flex-col min-w-0 ${sidebarCollapsed ? 'pl-16' : 'pl-64'} min-h-screen transition-[padding] duration-200`}>
         <TopBar 
           breadcrumbTitle={currentTitle}
@@ -92,7 +87,6 @@ const AppContent: React.FC = () => {
               <Routes>
             <Route path="/" element={<Navigate to={getDefaultRoute()} replace />} />
             
-            {/* UC 3.3.5 & 3.3.6: Yêu cầu mua sắm */}
             <Route 
               path="/yeu-cau-mua-sam" 
               element={
@@ -102,7 +96,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.7: Phê duyệt yêu cầu theo hạn mức */}
             <Route 
               path="/phe-duyet" 
               element={
@@ -112,7 +105,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.2: Quản lý tài khoản & Phân quyền */}
             <Route 
               path="/tai-khoan" 
               element={
@@ -122,7 +114,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.3: Cài đặt hạn mức phê duyệt */}
             <Route 
               path="/han-muc" 
               element={
@@ -132,7 +123,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.4: Quản lý hồ sơ nhà cung cấp */}
             <Route 
               path="/nha-cung-cap" 
               element={
@@ -146,7 +136,6 @@ const AppContent: React.FC = () => {
               element={<Navigate to="/nha-cung-cap" replace />} 
             />
 
-            {/* UC 3.3.8 & 3.3.9: Quản lý báo giá & Lập RFQ */}
             <Route 
               path="/bao-gia" 
               element={
@@ -156,7 +145,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.10 & 3.3.12: So sánh báo giá & Lựa chọn NCC */}
             <Route 
               path="/so-sanh-bao-gia" 
               element={
@@ -166,7 +154,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.13 & 3.3.14: Quản lý đơn mua hàng PO & Nghiệm thu */}
             <Route 
               path="/don-mua-hang" 
               element={
@@ -176,7 +163,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.11: Xếp hạng & Đánh giá nhà cung cấp */}
             <Route 
               path="/xep-hang-ncc" 
               element={
@@ -186,7 +172,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* UC 3.3.15: Báo cáo thống kê */}
             <Route 
               path="/bao-cao" 
               element={
@@ -196,7 +181,6 @@ const AppContent: React.FC = () => {
               } 
             />
 
-            {/* Quản lý Danh mục & Sản phẩm */}
             <Route 
               path="/danh-muc-san-pham" 
               element={

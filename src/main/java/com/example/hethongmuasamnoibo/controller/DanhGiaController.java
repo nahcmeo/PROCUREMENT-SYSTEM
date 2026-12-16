@@ -32,7 +32,6 @@ public class DanhGiaController {
     @Autowired
     private DonMuaHangRepository donMuaHangRepository;
 
-    // 1. Bảng xếp hạng NCC (tính điểm trung bình sắp xếp giảm dần)
     @GetMapping("/xep-hang")
     public ResponseEntity<List<Map<String, Object>>> getRanking() {
         List<NhaCungCap> allNcc = nhaCungCapRepository.findAll();
@@ -74,10 +73,8 @@ public class DanhGiaController {
             ranking.add(row);
         }
 
-        // Sắp xếp thứ hạng theo tổng điểm giảm dần
         ranking.sort((a, b) -> ((BigDecimal) b.get("tongDiem")).compareTo((BigDecimal) a.get("tongDiem")));
 
-        // Gán thứ hạng 1, 2, 3...
         for (int i = 0; i < ranking.size(); i++) {
             ranking.get(i).put("thuHang", i + 1);
         }
@@ -85,7 +82,6 @@ public class DanhGiaController {
         return ResponseEntity.ok(ranking);
     }
 
-    // 2. Chi tiết lịch sử đánh giá của 1 NCC
     @GetMapping("/nha-cung-cap/{id}")
     public ResponseEntity<?> getHistoryBySupplier(@PathVariable Long id) {
         Optional<NhaCungCap> opt = nhaCungCapRepository.findById(id);
@@ -95,7 +91,6 @@ public class DanhGiaController {
         return ResponseEntity.ok(list);
     }
 
-    // 2b. Danh sách mã đơn mua hàng đã được đánh giá
     @GetMapping("/don-hang-da-danh-gia")
     public ResponseEntity<List<Long>> getEvaluatedOrderIds() {
         List<Long> orderIds = danhGiaNhaCungCapRepository.findByMaDonHangIsNotNull().stream()
@@ -105,7 +100,6 @@ public class DanhGiaController {
         return ResponseEntity.ok(orderIds);
     }
 
-    // 3. Tạo đánh giá mới cho NCC
     @PostMapping
     public ResponseEntity<?> createScore(@RequestBody Map<String, Object> req) {
         if (!req.containsKey("maNhaCungCap") || !req.containsKey("diemChatLuong") ||

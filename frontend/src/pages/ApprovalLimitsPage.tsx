@@ -157,7 +157,6 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -175,7 +174,6 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Cài đặt hạn mức phê duyệt</h1>
@@ -192,7 +190,6 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
         </button>
       </div>
 
-      {/* Limits Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {loading ? (
           <div className="col-span-2 py-12 text-center text-slate-400">Đang tải cấu hình hạn mức...</div>
@@ -274,7 +271,6 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
         )}
       </div>
 
-      {/* Create Department Limit Modal */}
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
@@ -373,7 +369,6 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
         </div>
       )}
 
-      {/* Edit Modal */}
       {editingLimit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden">

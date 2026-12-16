@@ -39,7 +39,6 @@ public class BaoGiaController {
     @Autowired
     private DanhGiaNhaCungCapRepository danhGiaNhaCungCapRepository;
 
-    // 1. Danh sách báo giá (tìm kiếm & lọc)
     @GetMapping
     public ResponseEntity<List<BaoGia>> getAll(
             @RequestParam(required = false) Long maYeuCau,
@@ -77,7 +76,6 @@ public class BaoGiaController {
             ).toList();
         }
 
-        // Tải chi tiết cho mỗi báo giá
         for (BaoGia bg : list) {
             bg.setChiTietList(chiTietBaoGiaRepository.findByBaoGia_MaBaoGia(bg.getMaBaoGia()));
         }
@@ -85,7 +83,6 @@ public class BaoGiaController {
         return ResponseEntity.ok(list);
     }
 
-    // 2. Chi tiết 1 báo giá
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         Optional<BaoGia> opt = baoGiaRepository.findById(id);
@@ -96,7 +93,6 @@ public class BaoGiaController {
         return ResponseEntity.ok(bg);
     }
 
-    // 3. Thêm mới báo giá cho PR
     @PostMapping
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> req) {
@@ -178,7 +174,6 @@ public class BaoGiaController {
         savedBg.setTongTienBaoGia(total);
         baoGiaRepository.save(savedBg);
 
-        // Nếu PR đang DA_DUYET thì chuyển sang CHO_BAO_GIA
         if ("DA_DUYET".equalsIgnoreCase(pr.getTrangThai())) {
             pr.setTrangThai("CHO_BAO_GIA");
             yeuCauMuaSamRepository.save(pr);
@@ -187,7 +182,6 @@ public class BaoGiaController {
         return ResponseEntity.ok(savedBg);
     }
 
-    // 4. Sửa báo giá
     @PutMapping("/{id}")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> req) {
@@ -238,7 +232,6 @@ public class BaoGiaController {
         return ResponseEntity.ok(baoGiaRepository.save(bg));
     }
 
-    // 5. Xóa báo giá
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         Optional<BaoGia> opt = baoGiaRepository.findById(id);
@@ -257,7 +250,6 @@ public class BaoGiaController {
         return ResponseEntity.ok("Xóa báo giá thành công");
     }
 
-    // 6. Lựa chọn nhà cung cấp (Chốt báo giá - UC 3.3.12)
     @PostMapping("/{id}/chon")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> chooseQuote(@PathVariable Long id) {
@@ -271,14 +263,12 @@ public class BaoGiaController {
             return ResponseEntity.badRequest().body("Phiếu này đã lập đơn mua hàng (PO), không thể thay đổi nhà cung cấp");
         }
 
-        // Bỏ chọn tất cả báo giá khác của cùng PR
         List<BaoGia> allQuotesOfPr = baoGiaRepository.findByYeuCauMuaSam_MaYeuCau(prId);
         for (BaoGia bg : allQuotesOfPr) {
             bg.setDuocLuaChon(bg.getMaBaoGia().equals(id));
             baoGiaRepository.save(bg);
         }
 
-        // Cập nhật trạng thái PR thành DA_CHON_NCC
         YeuCauMuaSam pr = target.getYeuCauMuaSam();
         pr.setTrangThai("DA_CHON_NCC");
         yeuCauMuaSamRepository.save(pr);
@@ -286,7 +276,6 @@ public class BaoGiaController {
         return ResponseEntity.ok(target);
     }
 
-    // 7. Bảng so sánh báo giá theo PR (UC 3.3.10)
     @GetMapping("/so-sanh/{maYeuCau}")
     public ResponseEntity<?> compareQuotes(@PathVariable Long maYeuCau) {
         Optional<YeuCauMuaSam> prOpt = yeuCauMuaSamRepository.findById(maYeuCau);

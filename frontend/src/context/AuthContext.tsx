@@ -32,12 +32,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   useEffect(() => {
-    // Tải danh sách user từ backend
     api.get<NguoiDung[]>('/auth/users')
       .then(res => {
         if (res.data && Array.isArray(res.data)) {
           setUsers(res.data);
-          // Nếu user đang lưu trong phiên không còn tồn tại trong DB hoặc bị khóa, tự động đăng xuất; ngược lại đồng bộ lại thông tin và vai trò mới nhất
           const saved = localStorage.getItem('procurehub_user');
           if (saved) {
             try {
@@ -68,12 +66,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setCurrentUser(res.data);
       localStorage.setItem('procurehub_user', JSON.stringify(res.data));
     } catch (err: any) {
-      // Nếu backend có phản hồi (lỗi sai mật khẩu, tài khoản không tồn tại, tài khoản bị khóa...)
       if (err.response) {
         const message = err.response.data?.message || 'Tên đăng nhập hoặc mật khẩu không chính xác';
         throw new Error(message);
       }
-      // Chỉ fallback khi mất kết nối mạng (máy chủ backend không chạy)
       const localFound = users.find(u => u.tenDangNhap === tenDangNhap);
       if (localFound && matKhau === '123456') {
         setCurrentUser(localFound);

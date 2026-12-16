@@ -47,7 +47,6 @@ public class BaoCaoController {
         List<YeuCauMuaSam> prs = yeuCauMuaSamRepository.findAll();
         List<DonMuaHang> pos = donMuaHangRepository.findAll();
 
-        // 1. Lọc theo ngày
         if (from != null) {
             final LocalDate f = from;
             prs = prs.stream().filter(p -> p.getNgayTao() != null && !p.getNgayTao().toLocalDate().isBefore(f)).toList();
@@ -59,7 +58,6 @@ public class BaoCaoController {
             pos = pos.stream().filter(p -> p.getNgayDatHang() != null && !p.getNgayDatHang().toLocalDate().isAfter(t)).toList();
         }
 
-        // 2. Lọc theo phòng ban
         if (phongBan != null && !phongBan.trim().isEmpty() && !phongBan.equalsIgnoreCase("all")) {
             final String pb = phongBan.trim().toLowerCase();
             prs = prs.stream().filter(p -> p.getNguoiYeuCau() != null && p.getNguoiYeuCau().getPhongBan() != null && p.getNguoiYeuCau().getPhongBan().toLowerCase().contains(pb)).toList();
@@ -67,13 +65,11 @@ public class BaoCaoController {
                     p.getYeuCauMuaSam().getNguoiYeuCau().getPhongBan() != null && p.getYeuCauMuaSam().getNguoiYeuCau().getPhongBan().toLowerCase().contains(pb)).toList();
         }
 
-        // 3. Lọc theo trạng thái
         if (status != null && !status.trim().isEmpty() && !status.equalsIgnoreCase("all")) {
             final String st = status.trim().toUpperCase();
             prs = prs.stream().filter(p -> p.getTrangThai().equalsIgnoreCase(st)).toList();
         }
 
-        // 4. Tính toán số liệu (loại bỏ PR từ chối khỏi dự toán và loại bỏ PO đã hủy khỏi thực chi)
         BigDecimal totalEstimated = prs.stream()
                 .filter(p -> !"TU_CHOI".equalsIgnoreCase(p.getTrangThai()))
                 .map(p -> p.getTongTienDuKien() != null ? p.getTongTienDuKien() : BigDecimal.ZERO)
@@ -86,14 +82,12 @@ public class BaoCaoController {
 
         BigDecimal difference = totalEstimated.subtract(totalActual);
 
-        // Số lượng PR theo trạng thái
         long countPending = prs.stream().filter(p -> "CHO_DUYET".equalsIgnoreCase(p.getTrangThai()) || "CHO_DUYET_CAP_2".equalsIgnoreCase(p.getTrangThai())).count();
         long countApproved = prs.stream().filter(p -> "DA_DUYET".equalsIgnoreCase(p.getTrangThai())).count();
         long countBuying = prs.stream().filter(p -> "CHO_BAO_GIA".equalsIgnoreCase(p.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(p.getTrangThai()) || "DANG_MUA".equalsIgnoreCase(p.getTrangThai())).count();
         long countCompleted = prs.stream().filter(p -> "DA_HOAN_THANH".equalsIgnoreCase(p.getTrangThai())).count();
         long countRejected = prs.stream().filter(p -> "TU_CHOI".equalsIgnoreCase(p.getTrangThai())).count();
 
-        // Số lượng PO theo trạng thái
         long poNew = pos.stream().filter(p -> "MOI_TAO".equalsIgnoreCase(p.getTrangThai())).count();
         long poSent = pos.stream().filter(p -> "DA_GUI_NCC".equalsIgnoreCase(p.getTrangThai())).count();
         long poShipping = pos.stream().filter(p -> "DANG_GIAO_HANG".equalsIgnoreCase(p.getTrangThai())).count();

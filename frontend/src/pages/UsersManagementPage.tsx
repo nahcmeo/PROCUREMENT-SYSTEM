@@ -17,13 +17,11 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
   const [search, setSearch] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<string>('all');
 
-  // Modal states
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingUser, setEditingUser] = useState<NguoiDung | null>(null);
   const [deleteConfirmUser, setDeleteConfirmUser] = useState<NguoiDung | null>(null);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; title: string; desc?: string } | null>(null);
 
-  // Form states
   const [formData, setFormData] = useState({
     tenDangNhap: '',
     matKhau: '',
@@ -54,7 +52,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
       if (rolesRes.data && rolesRes.data.length > 0) {
         setRoles(rolesRes.data);
       } else {
-        // Fallback default roles
         setRoles([
           { maVaiTro: 'ADMIN', tenVaiTro: 'Quản trị viên' },
           { maVaiTro: 'NHAN_VIEN_YEU_CAU', tenVaiTro: 'Nhân viên yêu cầu' },
@@ -97,7 +94,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
     });
   }, [users, search, selectedRole]);
 
-  // Metric stats
   const totalUsers = (users || []).length;
 
   const handleOpenCreate = () => {
@@ -163,7 +159,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
     setSubmitting(true);
     try {
       if (editingUser) {
-        // Update user
         const updatePayload: any = {
           hoVaTen: formData.hoVaTen.trim(),
           email: formData.email.trim() || null,
@@ -176,7 +171,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
 
         await api.put(`/nguoi-dung/${editingUser.maNguoiDung}`, updatePayload);
 
-        // Update role if changed
         if ((editingUser.vaiTros && editingUser.vaiTros[0]?.maVaiTro) !== formData.maVaiTro) {
           await api.put(`/nguoi-dung/${editingUser.maNguoiDung}/vai-tro`, {
             maVaiTroList: [formData.maVaiTro]
@@ -185,7 +179,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
 
         showBanner('success', 'Cập nhật thành công', `Đã lưu thông tin tài khoản ${editingUser.tenDangNhap}`);
       } else {
-        // Create user
         await api.post('/nguoi-dung', {
           tenDangNhap: formData.tenDangNhap.trim(),
           matKhau: formData.matKhau.trim(),
@@ -223,7 +216,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -241,7 +233,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Quản lý tài khoản & Phân quyền</h1>
@@ -256,7 +247,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
         </button>
       </div>
 
-      {/* KPI Stats */}
       <div className="grid grid-cols-1 gap-5">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Tổng tài khoản</div>
@@ -265,9 +255,7 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
         </div>
       </div>
 
-      {/* Filter and Table Container */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Filter bar */}
         <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap gap-3 items-center justify-between">
           <div className="relative flex-1 min-w-[240px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -294,7 +282,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
           </div>
         </div>
 
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-500 font-medium text-xs border-b border-slate-200">
@@ -344,7 +331,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center gap-1">
-                        {/* Edit */}
                         <button
                           onClick={() => handleOpenEdit(u)}
                           title="Chỉnh sửa"
@@ -353,7 +339,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
                           <Pencil className="w-4 h-4" />
                         </button>
 
-                        {/* Delete */}
                         <button
                           onClick={() => setDeleteConfirmUser(u)}
                           title="Xóa tài khoản"
@@ -371,7 +356,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
         </div>
       </div>
 
-      {/* Modal: Thêm / Sửa người dùng */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
@@ -518,7 +502,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirmUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">

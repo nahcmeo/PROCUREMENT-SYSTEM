@@ -33,22 +33,18 @@ interface ApprovalRequestsPageProps {
 export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBreadcrumbChange }) => {
   const { currentUser } = useAuth();
 
-  // Chế độ hiển thị: 'list' (danh sách) | 'detail' (chi tiết & quyết định duyệt)
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
 
-  // Dữ liệu chính
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedPR, setSelectedPR] = useState<any | null>(null);
 
-  // Bộ lọc & Tìm kiếm
   const [search, setSearch] = useState('');
   const [limitFilter, setLimitFilter] = useState<'all' | 'within' | 'over'>('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Form phê duyệt / từ chối
   const [approvalNote, setApprovalNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
@@ -59,7 +55,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     type: 'PHE_DUYET'
   });
 
-  // Xử lý phê duyệt hàng loạt
   const [selectedPrIds, setSelectedPrIds] = useState<number[]>([]);
   const [batchModal, setBatchModal] = useState<{
     isOpen: boolean;
@@ -71,14 +66,12 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
   const [batchNote, setBatchNote] = useState('');
   const [batchSubmitting, setBatchSubmitting] = useState(false);
 
-  // Thông báo Toast / Banner
   const [banner, setBanner] = useState<{
     type: 'success' | 'error' | 'warning';
     title: string;
     desc?: string;
   } | null>(null);
 
-  // Hạn mức của người dùng đăng nhập hiện tại
   const userRoleCode = currentUser?.vaiTros?.[0]?.maVaiTro || 'TRUONG_PHONG';
   const isDirector = userRoleCode === 'GIAM_DOC';
   const isAdmin = userRoleCode === 'ADMIN';
@@ -89,7 +82,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     ? `Không giới hạn / Trên ${new Intl.NumberFormat('vi-VN').format(approverLimit)} ₫` 
     : `Tối đa ${new Intl.NumberFormat('vi-VN').format(approverLimit)} ₫`;
 
-  // Tự động ẩn thông báo sau 4 giây
   useEffect(() => {
     if (!banner) return;
     const timer = setTimeout(() => {
@@ -98,7 +90,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     return () => clearTimeout(timer);
   }, [banner]);
 
-  // Cập nhật Breadcrumb với Header phía trên
   useEffect(() => {
     if (!onBreadcrumbChange) return;
     if (viewMode === 'detail') {
@@ -108,7 +99,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     }
   }, [viewMode, onBreadcrumbChange]);
 
-  // Helpers định dạng tiền tệ & mã phiếu
   const formatMoney = (val: number | string) => {
     const num = Number(val) || 0;
     return new Intl.NumberFormat('vi-VN').format(num) + ' ₫';
@@ -141,11 +131,9 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     }
   };
 
-  // Tải danh sách yêu cầu chờ duyệt & hạn mức
   const loadData = async () => {
     setLoading(true);
     try {
-      // 1. Tải hạn mức thực tế từ DB
       try {
         const hmRes = await api.get<any[]>('/han-muc');
         if (hmRes.data && Array.isArray(hmRes.data)) {
@@ -173,10 +161,8 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         console.warn('Could not load dynamic limits, using fallback');
       }
 
-      // 2. Tải yêu cầu mua sắm chờ duyệt
       const res = await api.get<any[]>('/yeu-cau-mua-sam');
       if (res.data && Array.isArray(res.data)) {
-        // Lấy các phiếu chờ duyệt (cấp 1 hoặc cấp 2)
         const pending = res.data.filter(r => 
           r.trangThai === 'CHO_DUYET' || r.trangThai === 'CHO_DUYET_CAP_2'
         );
@@ -223,13 +209,11 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     return pr.trangThai === 'CHO_DUYET';
   };
 
-  // Tính toán 3 thẻ KPI theo đúng chuẩn Figma
   const stats = useMemo(() => {
     const pendingList = requests.filter(canCurrentUserApproveItem);
     const pendingCount = pendingList.length;
     const pendingAmount = pendingList.reduce((acc, r) => acc + (Number(r.tongTienDuKien) || 0), 0);
     
-    // Trong hạn mức vs Vượt hạn mức
     const withinLimitList = pendingList.filter(r => (Number(r.tongTienDuKien) || 0) <= approverLimit);
     const withinLimitCount = withinLimitList.length;
     const overLimitCount = pendingCount - withinLimitCount;
@@ -242,11 +226,9 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     };
   }, [requests, approverLimit, isDirector, isAdmin, currentUser?.phongBan, allLimits]);
 
-  // Bộ lọc danh sách
   const filteredRequests = useMemo(() => {
     const q = search.trim().toLowerCase();
     return requests.filter(item => {
-      // Chỉ xem phiếu đang chờ duyệt phù hợp cấp thẩm quyền & phòng ban
       if (!canCurrentUserApproveItem(item)) return false;
 
       const codeStr = formatCode(item).toLowerCase();
@@ -265,7 +247,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     });
   }, [requests, search, limitFilter, approverLimit, isDirector, isAdmin, currentUser?.phongBan, allLimits]);
 
-  // Phân trang
   useEffect(() => {
     setCurrentPage(1);
   }, [search, limitFilter, dateFilter, pageSize]);
@@ -352,13 +333,11 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     }
   };
 
-  // Mở màn hình xem chi tiết và phê duyệt
   const handleOpenDetail = async (pr: any) => {
     setSelectedPR(pr);
     setApprovalNote('');
     setViewMode('detail');
 
-    // Tải chi tiết sản phẩm nếu chưa có
     if (!pr.chiTietList || pr.chiTietList.length === 0) {
       try {
         const res = await api.get(`/yeu-cau-mua-sam/${pr.maYeuCau}`);
@@ -371,14 +350,12 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
     }
   };
 
-  // Xác nhận thực hiện phê duyệt / từ chối
   const handleConfirmDecision = async () => {
     if (!selectedPR) return;
     const { type } = confirmModal;
     setSubmitting(true);
 
     try {
-      // Gọi API backend
       const res = await api.post(`/yeu-cau-mua-sam/${selectedPR.maYeuCau}/phe-duyet`, {
         maNguoiDung: currentUser?.maNguoiDung || 3,
         quyetDinh: type,
@@ -400,7 +377,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         });
       }
 
-      // Cập nhật lại state danh sách
       setRequests(prev => prev.filter(r => r.maYeuCau !== selectedPR.maYeuCau));
       setConfirmModal({ isOpen: false, type: 'PHE_DUYET' });
       setViewMode('list');
@@ -421,7 +397,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
   return (
     <div className="space-y-6">
 
-      {/* TOAST NOTIFICATION BANNER */}
       {banner && (
         <div
           role="status"
@@ -456,13 +431,9 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 1. MÀN HÌNH DANH SÁCH CHỜ DUYỆT (viewMode === 'list')                      */}
-      {/* ========================================================================= */}
       {viewMode === 'list' && (
         <div className="space-y-6 animate-operate-view">
 
-          {/* HEADER */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-slate-900 tracking-tight text-balance">
@@ -474,9 +445,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* TÓM TẮT DANH SÁCH: DẢI 3 KPI LIỀN MẠCH */}
           <div className="bg-white rounded-lg border border-slate-200 shadow-2xs grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-            {/* KPI 1: YÊU CẦU CHỜ DUYỆT */}
             <div className="p-4 sm:p-5">
               <span className="text-sm font-medium text-slate-600">Yêu cầu chờ duyệt</span>
               <div className="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
@@ -487,7 +456,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               </span>
             </div>
 
-            {/* KPI 2: TỔNG TIỀN DỰ KIẾN */}
             <div className="p-4 sm:p-5">
               <span className="text-sm font-medium text-slate-600">Tổng tiền dự kiến</span>
               <div className="text-xl sm:text-2xl font-semibold text-[#4F46E5] mt-2 tabular-nums whitespace-nowrap">
@@ -498,7 +466,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               </span>
             </div>
 
-            {/* KPI 3: TRONG HẠN MỨC CỦA BẠN */}
             <div className="p-4 sm:p-5">
               <span className="text-sm font-medium text-slate-600">Trong hạn mức của bạn</span>
               <div className="text-2xl font-semibold text-[#15803D] mt-2 tabular-nums">
@@ -514,20 +481,16 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD BẢNG DANH SÁCH CHỜ DUYỆT */}
           <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden">
             
-            {/* Header Bảng: Title & Pill badge */}
             <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center gap-2.5 sm:gap-3">
               <h2 className="font-semibold text-base text-slate-900">
                 Yêu cầu chờ duyệt
               </h2>
             </div>
 
-            {/* Thanh Tìm Kiếm & Bộ Lọc */}
             <div className="p-4 sm:p-5 bg-slate-50/50 border-b border-slate-200 flex flex-wrap items-end gap-3 sm:gap-4">
               
-              {/* Tìm kiếm */}
               <div className="w-full sm:flex-1 sm:min-w-[240px]">
                 <label className="block text-sm font-medium text-slate-900 mb-1.5">
                   Tìm kiếm
@@ -544,7 +507,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                 </div>
               </div>
 
-              {/* Lọc Hạn Mức */}
               <div className="w-full sm:w-52">
                 <label className="block text-sm font-medium text-slate-900 mb-1.5">
                   Hạn mức duyệt
@@ -560,7 +522,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                 </select>
               </div>
 
-              {/* Lọc Ngày Tạo */}
               <div className="w-full sm:w-44">
                 <label className="block text-sm font-medium text-slate-900 mb-1.5">
                   Ngày tạo
@@ -576,7 +537,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                 </select>
               </div>
 
-              {/* Nút Làm Mới */}
               <button
                 type="button"
                 onClick={loadData}
@@ -587,7 +547,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               </button>
             </div>
 
-            {/* BẢNG DỮ LIỆU */}
             {loading ? (
               <div className="p-8 space-y-4">
                 <div className="h-4 bg-slate-100 rounded w-full" />
@@ -621,7 +580,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               </div>
             ) : (
               <>
-                {/* Mobile Card List (< md) */}
                 <div className="md:hidden divide-y divide-slate-200">
                   {paginatedRequests.map((item) => {
                     const codeStr = formatCode(item);
@@ -698,7 +656,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                   })}
                 </div>
 
-                {/* Desktop Table (>= md) */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
@@ -735,7 +692,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                             key={item.maYeuCau} 
                             className={`hover:bg-slate-50/80 transition-colors group ${isSelected ? 'bg-indigo-50/70' : ''}`}
                           >
-                            {/* Checkbox chọn hàng */}
                             <td className="py-4 px-4 text-center align-middle" onClick={(e) => e.stopPropagation()}>
                               <input
                                 type="checkbox"
@@ -746,7 +702,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                               />
                             </td>
 
-                            {/* Mã phiếu / Nội dung */}
                             <td className="py-4 px-6 align-middle">
                               <button
                                 type="button"
@@ -763,7 +718,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                               </button>
                             </td>
 
-                            {/* Người đề nghị */}
                             <td className="py-4 px-6 align-middle">
                               <span className="font-medium text-slate-900 block text-sm">
                                 {item.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'}
@@ -773,7 +727,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                               </span>
                             </td>
 
-                            {/* Tổng dự kiến (₫) */}
                             <td className="py-4 px-6 align-middle text-right">
                               <span className="font-semibold text-slate-900 text-sm tabular-nums whitespace-nowrap">
                                 {formatNumberOnly(item.tongTienDuKien)}
@@ -785,7 +738,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                               )}
                             </td>
 
-                            {/* Trạng thái NPD1 / NPD2 */}
                             <td className="py-4 px-6 align-middle">
                               <StatusBadge 
                                 status={item.trangThai} 
@@ -793,14 +745,12 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                               />
                             </td>
 
-                            {/* Ngày tạo */}
                             <td className="py-4 px-6 align-middle">
                               <span className="text-xs text-slate-600 tabular-nums block whitespace-nowrap">
                                 {formatDate(item.ngayTao)}
                               </span>
                             </td>
 
-                            {/* Thao tác */}
                             <td className="py-4 px-6 align-middle text-right">
                               <button
                                 type="button"
@@ -819,7 +769,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               </>
             )}
 
-            {/* Phân Trang Chuẩn */}
             {filteredRequests.length > 0 && (
               <div className="px-4 sm:px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 font-medium">
                 <div className="tabular-nums">
@@ -912,7 +861,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* THANH TÁC VỤ NỔI CHO DUYỆT HÀNG LOẠT (FLOATING ACTION BAR) */}
       {viewMode === 'list' && selectedPrIds.length > 0 && (
         <div className="fixed bottom-4 sm:bottom-6 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-3xl pointer-events-none">
           <div className="pointer-events-auto animate-operate-dock bg-slate-900/95 backdrop-blur-md text-white px-4 sm:px-6 py-3.5 rounded-xl shadow-2xl border border-slate-700/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-6">
@@ -969,13 +917,9 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 2. MÀN HÌNH CHI TIẾT & QUYẾT ĐỊNH DUYỆT (viewMode === 'detail')           */}
-      {/* ========================================================================= */}
       {viewMode === 'detail' && selectedPR && (
         <div className="space-y-6 animate-operate-view">
 
-          {/* THANH ĐIỀU HƯỚNG QUAY LẠI */}
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -987,7 +931,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             </button>
           </div>
 
-          {/* HEADER CHI TIẾT PHIẾU */}
           <div className="bg-white p-5 sm:p-6 rounded-lg border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1014,7 +957,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CẢNH BÁO HẠN MỨC */}
           {(Number(selectedPR.tongTienDuKien) || 0) > approverLimit ? (
             <div className="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg p-4 flex items-start gap-3 shadow-2xs">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -1036,7 +978,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             </div>
           )}
 
-          {/* BẢNG DANH MỤC HÀNG HÓA / THIẾT BỊ CHI TIẾT */}
           <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden">
             <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
               <h3 className="font-semibold text-sm text-slate-900">
@@ -1047,7 +988,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               </span>
             </div>
 
-            {/* Mobile Item Cards (< md) */}
             <div className="md:hidden divide-y divide-slate-200">
               {(selectedPR.chiTietList && selectedPR.chiTietList.length > 0) ? (
                 <>
@@ -1083,7 +1023,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               )}
             </div>
             
-            {/* Desktop Item Table (>= md) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
@@ -1145,7 +1084,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* KHỐI QUYẾT ĐỊNH PHÊ DUYỆT (DECISION BOX) */}
           <div className="bg-white rounded-lg border border-slate-200 shadow-2xs p-5 sm:p-6 space-y-4">
             <h3 className="text-base font-semibold text-slate-900">
               Quyết định phê duyệt
@@ -1200,7 +1138,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* MODAL XÁC NHẬN PHÊ DUYỆT / TỪ CHỐI */}
       {confirmModal.isOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-operate-modal">
@@ -1260,7 +1197,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* MODAL XÁC NHẬN PHÊ DUYỆT / TỪ CHỐI HÀNG LOẠT */}
       {batchModal.isOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-operate-modal">

@@ -14,7 +14,6 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const { currentUser } = useAuth();
 
-  // Tạo chữ cái viết tắt (Initials) ví dụ: Phùng Bảo Trường -> BT, Nguyễn Văn An -> VA
   const getInitials = (name?: string) => {
     if (!name) return 'U';
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -32,7 +31,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-20 px-8 flex items-center justify-between">
       
-      {/* BREADCRUMB BÊN TRÁI: Bắt đầu từ Yêu cầu mua sắm (đã bỏ Quản lý mua sắm theo yêu cầu) */}
       {showBreadcrumb ? (
         <nav className="flex items-center gap-2 text-xs">
           <span className={breadcrumbSubtitle ? "text-slate-500 font-medium" : "text-slate-900 font-semibold"}>
@@ -49,7 +47,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div aria-hidden="true" />
       )}
 
-      {/* THÔNG TIN USER BÊN PHẢI */}
       {currentUser && (
         <div className="flex items-center gap-3">
           <div className="flex flex-col text-right">

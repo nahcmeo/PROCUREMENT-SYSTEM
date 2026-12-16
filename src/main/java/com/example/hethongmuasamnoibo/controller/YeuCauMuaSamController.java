@@ -35,7 +35,6 @@ public class YeuCauMuaSamController {
     @Autowired
     private HanMucPheDuyetRepository hanMucPheDuyetRepository;
 
-    // Helper: Tìm hoặc tạo sản phẩm từ dữ liệu nhập tay
     private SanPham findOrCreateSanPham(Map<String, Object> itemData) {
         SanPham sp = null;
         if (itemData.get("maSanPham") != null) {
@@ -59,7 +58,6 @@ public class YeuCauMuaSamController {
         return sp;
     }
 
-    // 1. Danh sách Yêu cầu mua sắm (hỗ trợ tìm kiếm, lọc trạng thái, lọc theo nhân viên & lọc theo phòng ban)
     @GetMapping
     public ResponseEntity<List<YeuCauMuaSam>> getAll(
             @RequestParam(required = false) String search,
@@ -96,7 +94,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(list);
     }
 
-    // 2. Thống kê các chỉ số KPI cho Header
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getStats(@RequestParam(required = false) Long maNguoiDung) {
         List<YeuCauMuaSam> all = yeuCauMuaSamRepository.findAll();
@@ -150,7 +147,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(stats);
     }
 
-    // 3. Chi tiết một phiếu PR
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         Optional<YeuCauMuaSam> opt = yeuCauMuaSamRepository.findById(id);
@@ -163,7 +159,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(pr);
     }
 
-    // 4. Tạo mới phiếu PR
     @PostMapping
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> req) {
@@ -226,7 +221,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(saved);
     }
 
-    // 5. Cập nhật phiếu PR
     @PutMapping("/{id}")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> req) {
@@ -240,7 +234,6 @@ public class YeuCauMuaSamController {
             return ResponseEntity.badRequest().body("Chỉ có thể chỉnh sửa phiếu đang chờ duyệt hoặc từ chối duyệt");
         }
 
-        // Nếu phiếu từng bị từ chối duyệt, khi sửa xong chuyển lại thành chờ duyệt
         if ("TU_CHOI".equalsIgnoreCase(pr.getTrangThai()) || "TU_CHOI_DUYET".equalsIgnoreCase(pr.getTrangThai())) {
             pr.setTrangThai("CHO_DUYET");
         }
@@ -279,7 +272,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(yeuCauMuaSamRepository.save(pr));
     }
 
-    // 6. Xóa phiếu PR
     @DeleteMapping("/{id}")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> delete(@PathVariable Long id) {
@@ -305,7 +297,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok("Xóa thành công");
     }
 
-    // 7. Phê duyệt hoặc Từ chối yêu cầu mua sắm (hỗ trợ quy trình 2 cấp tuần tự theo hạn mức động)
     @PostMapping("/{id}/phe-duyet")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> pheDuyet(
@@ -334,7 +325,6 @@ public class YeuCauMuaSamController {
             user = nguoiDungRepository.findAll().stream().findFirst().orElse(null);
         }
 
-        // Lấy hạn mức động từ DB (ưu tiên hạn mức theo phòng ban của người yêu cầu cho Trưởng phòng)
         List<HanMucPheDuyet> limits = hanMucPheDuyetRepository.findAll();
         String requesterDept = (pr.getNguoiYeuCau() != null && pr.getNguoiYeuCau().getPhongBan() != null)
                 ? pr.getNguoiYeuCau().getPhongBan().trim()
@@ -364,7 +354,6 @@ public class YeuCauMuaSamController {
             return ResponseEntity.status(403).body("Bạn không có quyền phê duyệt yêu cầu mua sắm");
         }
 
-        // Trưởng phòng chỉ được duyệt yêu cầu của nhân viên cùng phòng ban
         if (isManager && !isDirector && !isAdmin) {
             String approverDept = user.getPhongBan() != null ? user.getPhongBan().trim() : "";
             if (approverDept.isEmpty() || requesterDept.isEmpty() || !approverDept.equalsIgnoreCase(requesterDept)) {
@@ -387,17 +376,14 @@ public class YeuCauMuaSamController {
         if ("TU_CHOI".equalsIgnoreCase(quyetDinh)) {
             pr.setTrangThai("TU_CHOI");
         } else {
-            // Phê duyệt
             if (isAdmin) {
                 pr.setTrangThai("DA_DUYET");
             } else if (isDirector) {
-                // Giám đốc duyệt (NPD2)
                 if (amount.compareTo(npd2Max) > 0) {
                     return ResponseEntity.badRequest().body("Số tiền yêu cầu vượt quá hạn mức tối đa của Ban Giám Đốc");
                 }
                 pr.setTrangThai("DA_DUYET");
             } else {
-                // Trưởng phòng duyệt (NPD1)
                 if (amount.compareTo(npd1Max) > 0) {
                     pr.setTrangThai("CHO_DUYET_CAP_2");
                 } else {
@@ -407,7 +393,6 @@ public class YeuCauMuaSamController {
         }
         YeuCauMuaSam updatedPr = yeuCauMuaSamRepository.save(pr);
 
-        // Lưu nhật ký phê duyệt
         if (user != null) {
             NhatKyPheDuyet nk = new NhatKyPheDuyet();
             nk.setYeuCauMuaSam(updatedPr);
@@ -424,7 +409,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(updatedPr);
     }
 
-    // 8. Lập yêu cầu báo giá (RFQ) - Chuyển PR đã duyệt sang Chờ báo giá
     @PostMapping("/{id}/rfq")
     public ResponseEntity<?> lapRfq(@PathVariable Long id) {
         Optional<YeuCauMuaSam> opt = yeuCauMuaSamRepository.findById(id);
@@ -439,7 +423,6 @@ public class YeuCauMuaSamController {
         return ResponseEntity.ok(yeuCauMuaSamRepository.save(pr));
     }
 
-    // 9. Lấy nhật ký phê duyệt của phiếu
     @GetMapping("/{id}/nhat-ky")
     public ResponseEntity<List<NhatKyPheDuyet>> getNhatKy(@PathVariable Long id) {
         List<NhatKyPheDuyet> list = nhatKyPheDuyetRepository.findByYeuCauMuaSam_MaYeuCauOrderByNgayDuyetDesc(id);

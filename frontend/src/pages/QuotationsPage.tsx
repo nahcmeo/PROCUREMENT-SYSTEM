@@ -50,7 +50,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
     });
   };
 
-  // Modal / Form state
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingQuote, setEditingQuote] = useState<BaoGia | null>(null);
   const [selectedPRId, setSelectedPRId] = useState<number | ''>('');
@@ -128,18 +127,15 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
     }
   };
 
-  // Group quotes by PR so users see everything organized by purchase request
   const prGroups = useMemo<PRGroup[]>(() => {
     const map = new Map<number, { pr: YeuCauMuaSam; quotes: BaoGia[] }>();
 
-    // Seed with eligible PRs so PRs still awaiting quotes are visible too
     eligiblePRs.forEach(pr => {
       if (pr.maYeuCau != null) {
         map.set(pr.maYeuCau, { pr, quotes: [] });
       }
     });
 
-    // Attach all quotes to their parent PR
     quotes.forEach(q => {
       const prId = q.yeuCauMuaSam?.maYeuCau;
       if (prId == null) return;
@@ -165,7 +161,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
       return { pr, quotes: sortedQuotes, hasSelected, hasChosenQuote, lowestTotal };
     });
 
-    // Put PRs waiting for selection/quotes first, finalized PRs below; newest PR first within each group
     return groups.sort((a, b) => {
       if (a.hasSelected !== b.hasSelected) return a.hasSelected ? 1 : -1;
       return (b.pr.maYeuCau || 0) - (a.pr.maYeuCau || 0);
@@ -333,7 +328,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div
           role="status"
@@ -365,7 +359,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 leading-8">
@@ -377,7 +370,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl self-start max-w-full">
           {[
@@ -431,7 +423,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
         </div>
       </div>
 
-      {/* PR-Grouped Content */}
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map(i => (
@@ -490,7 +481,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                 key={pr.maYeuCau}
                 className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden"
               >
-                {/* PR Header Area */}
                 <div
                   className={`bg-white px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
                     isPrExpanded ? 'border-b border-slate-200' : ''
@@ -597,7 +587,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                   </div>
                 </div>
 
-                {/* Quotes Table for this PR (Collapsible) */}
                 <div
                   className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isPrExpanded
@@ -793,7 +782,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
         </div>
       )}
 
-      {/* Modal: Nhập / Sửa Báo Giá */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div className="bg-white w-full max-w-2xl rounded-xl border border-slate-200 shadow-[0_8px_24px_rgba(0,0,0,0.06)] overflow-hidden max-h-[90vh] flex flex-col">
@@ -859,7 +847,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                 </div>
               </div>
 
-              {/* Product Price Input Table */}
               <div className="border border-slate-200 rounded-xl overflow-hidden mt-4">
                 <div className="bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 border-b border-slate-200 flex justify-between items-center">
                   <span>Chi tiết đơn giá chào từng mặt hàng</span>
@@ -953,7 +940,6 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirmQuote && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-[0_8px_24px_rgba(0,0,0,0.06)] overflow-hidden p-6 space-y-4">

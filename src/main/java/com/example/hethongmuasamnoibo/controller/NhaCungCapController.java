@@ -26,7 +26,6 @@ public class NhaCungCapController {
     @Autowired
     private DanhGiaNhaCungCapRepository danhGiaNhaCungCapRepository;
 
-    // 1. Danh sách NCC (hỗ trợ tìm kiếm)
     @GetMapping
     public ResponseEntity<List<NhaCungCap>> getAll(@RequestParam(required = false) String search) {
         List<NhaCungCap> list = nhaCungCapRepository.findAll();
@@ -43,7 +42,6 @@ public class NhaCungCapController {
         return ResponseEntity.ok(list);
     }
 
-    // 2. Chi tiết một NCC
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         Optional<NhaCungCap> opt = nhaCungCapRepository.findById(id);
@@ -51,7 +49,6 @@ public class NhaCungCapController {
         return ResponseEntity.ok(opt.get());
     }
 
-    // 3. Thêm mới NCC
     @PostMapping
     public ResponseEntity<?> create(@RequestBody Map<String, Object> req) {
         String ten = (String) req.get("tenNhaCungCap");
@@ -89,7 +86,6 @@ public class NhaCungCapController {
         return ResponseEntity.ok(nhaCungCapRepository.save(ncc));
     }
 
-    // 4. Sửa NCC
     @PutMapping("/{id}")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> req) {
         Optional<NhaCungCap> opt = nhaCungCapRepository.findById(id);
@@ -135,7 +131,6 @@ public class NhaCungCapController {
         return ResponseEntity.ok(nhaCungCapRepository.save(ncc));
     }
 
-    // 5. Xóa NCC (chặn nếu đã có dữ liệu liên quan)
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         Optional<NhaCungCap> opt = nhaCungCapRepository.findById(id);

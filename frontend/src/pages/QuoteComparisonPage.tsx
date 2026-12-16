@@ -131,7 +131,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
       const res = await api.get<{ yeuCau: YeuCauMuaSam; baoGiaList: BaoGia[] }>(`/bao-gia/so-sanh/${prId}`);
       setCurrentPR(res.data.yeuCau);
       const quotedOnly = (res.data.baoGiaList || []).filter((q) => (q.tongTienBaoGia ?? 0) > 0);
-      // Keep stable price order (lowest -> highest) so selecting a supplier doesn't jump rows around
       const sorted = [...quotedOnly].sort(
         (a, b) => a.tongTienBaoGia - b.tongTienBaoGia
       );
@@ -179,7 +178,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
     const prevQuotes = quotes;
     const prevPR = currentPR;
 
-    // Optimistic update so the transition plays immediately without waiting on network
     setQuotes(prev =>
       prev.map(q => ({
         ...q,
@@ -195,7 +193,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
       await api.post(`/bao-gia/${quoteId}/chon`);
     } catch (err: any) {
       console.error(err);
-      // Roll back on failure
       setQuotes(prevQuotes);
       setCurrentPR(prevPR);
       showBanner('error', 'Không thể chọn báo giá', err.response?.data || err.message);
@@ -222,7 +219,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div
           role="status"
@@ -254,7 +250,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
         </div>
       )}
 
-      {/* Header & PR Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <button
@@ -277,7 +272,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
         </div>
       </div>
 
-      {/* Empty PR list state */}
       {prsWithQuotes.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <FileSpreadsheet className="w-8 h-8 text-slate-500 mx-auto mb-3" strokeWidth={1.5} />
@@ -288,7 +282,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
         </div>
       ) : (
         <>
-          {/* Compact PR Context Bar */}
           {currentPR && (
             <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="min-w-0 space-y-2">
@@ -341,7 +334,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
             </div>
           )}
 
-          {/* Main Comparison Area */}
           {loadingPR ? (
             <div className="h-72 bg-white rounded-xl border border-slate-200" aria-busy="true" />
           ) : quotes.length === 0 ? (
@@ -361,7 +353,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Vendor Ranking Cards */}
               <section className="space-y-4">
                 <div className="flex items-baseline justify-between gap-3">
                   <div className="flex items-baseline gap-3">
@@ -403,7 +394,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                         }`}
                       >
                         <div>
-                          {/* Top Row: Quote ID + Status/Highlight Badge */}
                           <div className="flex items-start justify-between gap-2 min-h-[24px]">
                             <span
                               className={`text-xs leading-4 font-medium tabular-nums ${
@@ -429,7 +419,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                             ) : null}
                           </div>
 
-                          {/* Supplier Name */}
                           <h4
                             className="font-semibold text-base leading-6 text-slate-900 mt-2 min-h-[48px] line-clamp-2"
                             title={q.nhaCungCap?.tenNhaCungCap}
@@ -437,7 +426,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                             {q.nhaCungCap?.tenNhaCungCap}
                           </h4>
 
-                          {/* Rating */}
                           {rank ? (
                             <div
                               title={`Chất lượng: ${rank.diemChatLuong.toFixed(1)} | Giá cả: ${rank.diemGiaCa.toFixed(1)} | Tiến độ: ${rank.diemTienDo.toFixed(1)}`}
@@ -455,7 +443,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                         <div>
                           <div className="border-t border-slate-100 my-4" />
 
-                          {/* Price & Budget Comparison */}
                           <div>
                             <div className="text-2xl leading-8 font-semibold text-slate-900 tabular-nums">
                               {formatCurrency(q.tongTienBaoGia)}
@@ -497,7 +484,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                 </div>
               </section>
 
-              {/* Detailed Line-Item Pricing Comparison Table */}
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-4">

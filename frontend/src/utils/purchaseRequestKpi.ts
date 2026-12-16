@@ -11,7 +11,6 @@ export interface KpiCardDefinition {
   subtextColor: string;
 }
 
-// Bảng ánh xạ tập trung: mỗi trạng thái thuộc DUY NHẤT một nhóm KPI
 export const KPI_CARD_DEFINITIONS: KpiCardDefinition[] = [
   {
     id: 'ALL',
@@ -55,9 +54,6 @@ export const KPI_CARD_DEFINITIONS: KpiCardDefinition[] = [
   }
 ];
 
-/**
- * Xác định nhóm KPI từ trạng thái yêu cầu
- */
 export const getStatusKpiGroup = (status: string): KpiGroupId => {
   for (const card of KPI_CARD_DEFINITIONS) {
     if (card.id !== 'ALL' && card.statuses.includes(status)) {
@@ -80,10 +76,6 @@ export interface KpiStatsResult {
   rejectedAmount: number;
 }
 
-/**
- * Tính toán số liệu thống kê KPI từ danh sách yêu cầu.
- * Đảm bảo: pendingCount + approvedCount + processingCount + rejectedCount === totalCount
- */
 export const calculateKpiStats = (items: YeuCauMuaSam[]): KpiStatsResult => {
   let totalAmount = 0;
   let pendingCount = 0;
@@ -134,9 +126,6 @@ export const calculateKpiStats = (items: YeuCauMuaSam[]): KpiStatsResult => {
   };
 };
 
-/**
- * Kiểm tra xem một yêu cầu có khớp với nhóm KPI được chọn hay không
- */
 export const matchesKpiGroup = (item: YeuCauMuaSam, kpiGroupId: KpiGroupId): boolean => {
   if (kpiGroupId === 'ALL') return true;
   return getStatusKpiGroup(item.trangThai) === kpiGroupId;

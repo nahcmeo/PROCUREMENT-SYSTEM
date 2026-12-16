@@ -37,7 +37,6 @@ interface SupplierRankingsPageProps {
 
 type SortField = 'thuHang' | 'tenNhaCungCap' | 'diemChatLuong' | 'diemGiaCa' | 'diemTienDo' | 'tongDiem' | 'soLanDanhGia';
 
-// Helper xác định màu sắc theo thang điểm 10 chuẩn thiết kế
 const getScoreTheme = (score: number) => {
   if (score >= 8.5) {
     return {
@@ -95,7 +94,6 @@ const getScoreTheme = (score: number) => {
   };
 };
 
-// Helper xác định nhãn xếp loại theo thang điểm 10 (Xuất sắc, Đạt chuẩn, Trung bình...)
 const getScoreTierLabel = (score: number, isUnrated: boolean) => {
   if (isUnrated || score === 0) {
     return {
@@ -127,7 +125,6 @@ const getScoreTierLabel = (score: number, isUnrated: boolean) => {
   };
 };
 
-// Helper ánh xạ nhóm ngành hàng nhà cung cấp để hiển thị subtitle
 const getSupplierCategory = (name: string, mst?: string) => {
   const n = (name || '').toLowerCase();
   if (n.includes('phúc anh') || n.includes('tin học') || n.includes('an phát') || n.includes('smart') || n.includes('vi tính')) {
@@ -145,7 +142,6 @@ const getSupplierCategory = (name: string, mst?: string) => {
   return 'Thương mại & Dịch vụ';
 };
 
-// Component hàng tiến độ ngang cho thẻ Podium (Chất lượng, Giá cả, Tiến độ)
 const HorizontalScoreRow: React.FC<{ label: string; score: number; isUnrated?: boolean }> = ({ label, score, isUnrated }) => {
   const num = Number(score) || 0;
   const theme = getScoreTheme(num);
@@ -167,7 +163,6 @@ const HorizontalScoreRow: React.FC<{ label: string; score: number; isUnrated?: b
   );
 };
 
-// Component thanh tiến độ chỉ số điểm (Chất lượng, Giá cả, Tiến độ) cho bảng xếp hạng
 const ScoreProgressBar: React.FC<{ value: number; isUnrated?: boolean }> = ({ value, isUnrated }) => {
   const num = Number(value) || 0;
   const theme = getScoreTheme(num);
@@ -197,13 +192,11 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
 
-  // Sorting
   const [sortField, setSortField] = useState<SortField>('tongDiem');
   const [sortAsc, setSortAsc] = useState<boolean>(false);
 
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
-  // Rating Modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [selectedSupplierId, setSelectedSupplierId] = useState<number | ''>('');
   const [scoreQuality, setScoreQuality] = useState<number>(10);
@@ -212,7 +205,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // History Drawer/Modal
   const [historySupplier, setHistorySupplier] = useState<RankingItem | null>(null);
   const [historyList, setHistoryList] = useState<ScoreHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
@@ -242,7 +234,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
       setRankings(rankRes.data);
       setSuppliers(suppRes.data);
 
-      // Check query param (only open once and clear query params so reloadData doesn't re-open)
       const suppParam = searchParams.get('supplierId');
       const orderParam = searchParams.get('orderId');
       if (suppParam) {
@@ -359,7 +350,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -377,7 +367,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Đánh giá & Xếp hạng Nhà cung cấp</h1>
@@ -387,7 +376,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
         </div>
       </div>
 
-      {/* Top 3 Podium Cards - Bám sát 100% wireframe */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {rankings.slice(0, 3).map((top, idx) => {
           const topNum = Number(top.tongDiem) || 0;
@@ -405,7 +393,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
               }`}
             >
               <div>
-                {/* Header row: Hạng 01 · Xuất sắc            8.6 /10 */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-1.5 text-xs">
                     <span className={idx === 0 ? 'text-indigo-600 font-bold' : 'text-slate-700 font-bold'}>
@@ -427,7 +414,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                   </div>
                 </div>
 
-                {/* Company title and MST */}
                 <div className="pt-3 min-h-[4.5rem]">
                   <h3 
                     className="text-base font-bold text-slate-900 line-clamp-2 leading-snug" 
@@ -440,7 +426,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                   </div>
                 </div>
 
-                {/* 3 Progress Bars: Chất lượng, Giá cả, Tiến độ */}
                 <div className="space-y-2.5 pt-4">
                   <HorizontalScoreRow label="Chất lượng" score={top.diemChatLuong} isUnrated={isUnrated} />
                   <HorizontalScoreRow label="Giá cả" score={top.diemGiaCa} isUnrated={isUnrated} />
@@ -448,7 +433,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                 </div>
               </div>
 
-              {/* Card Footer: [x] lượt nghiệm thu           Xem lịch sử ↗ */}
               <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>{top.soLanDanhGia} lượt nghiệm thu</span>
                 <button
@@ -464,9 +448,7 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
         })}
       </div>
 
-      {/* Full Leaderboard Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Search */}
         <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <div className="relative w-full max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -483,7 +465,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
           </div>
         </div>
 
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-500 font-medium text-xs border-b border-slate-200">
@@ -627,7 +608,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
         </div>
       </div>
 
-      {/* Modal: Chấm điểm nhà cung cấp */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-5">
@@ -655,7 +635,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                 </div>
               </div>
 
-              {/* Sliders */}
               {(() => {
                 const qualityTheme = getScoreTheme(scoreQuality);
                 const priceTheme = getScoreTheme(scorePrice);
@@ -737,7 +716,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                       </div>
                     </div>
 
-                    {/* Live Score Summary - Hộp trung tính, chỉ đổi màu điểm số */}
                     <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
                       <span className="text-sm font-semibold text-slate-700">
                         Điểm tổng kết dự kiến:
@@ -776,7 +754,6 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* History Drawer / Modal */}
       {historySupplier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">

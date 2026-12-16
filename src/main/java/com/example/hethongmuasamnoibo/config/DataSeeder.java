@@ -77,14 +77,12 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedRolesAndUsers() {
-        // 1. Vai trò
         VaiTro rAdmin = vaiTroRepository.save(new VaiTro("ADMIN", "Quản trị viên", "Toàn quyền hệ thống"));
         VaiTro rYeuCau = vaiTroRepository.save(new VaiTro("NHAN_VIEN_YEU_CAU", "Nhân viên yêu cầu", "Lập và theo dõi PR"));
         VaiTro rTruongPhong = vaiTroRepository.save(new VaiTro("TRUONG_PHONG", "Trưởng phòng", "Duyệt yêu cầu dưới 50 triệu"));
         VaiTro rGiamDoc = vaiTroRepository.save(new VaiTro("GIAM_DOC", "Giám đốc", "Duyệt yêu cầu từ 50 triệu trở lên"));
         VaiTro rMuaHang = vaiTroRepository.save(new VaiTro("NHAN_VIEN_MUA_HANG", "Nhân viên Mua hàng", "RFQ, Báo giá, Chốt NCC, Lập PO"));
 
-        // 2. Hạn mức
         HanMucPheDuyet hm1 = new HanMucPheDuyet();
         hm1.setSoTienToiThieu(BigDecimal.ZERO);
         hm1.setSoTienToiDa(new BigDecimal("50000000.00"));
@@ -97,7 +95,6 @@ public class DataSeeder implements CommandLineRunner {
         hm2.setVaiTro(rGiamDoc);
         hanMucPheDuyetRepository.save(hm2);
 
-        // 3. Người dùng mẫu
         createUser("admin", "123456", "Quản Trị Viên Hệ Thống", "admin@company.com", "0912345678", "Phòng CNTT", rAdmin);
         createUser("nv_an", "123456", "Nguyễn Văn An", "an.nv@company.com", "0923456789", "Phòng Marketing", rYeuCau);
         createUser("tp_binh", "123456", "Trần Thị Bình", "binh.tt@company.com", "0934567890", "Phòng Marketing", rTruongPhong);
@@ -172,7 +169,6 @@ public class DataSeeder implements CommandLineRunner {
         s3.setDiaChi("25 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội");
         s3 = nhaCungCapRepository.save(s3);
 
-        // Đánh giá mẫu
         createScore(s1, new BigDecimal("9.0"), new BigDecimal("8.5"), new BigDecimal("9.5"), new BigDecimal("9.0"));
         createScore(s2, new BigDecimal("8.5"), new BigDecimal("9.0"), new BigDecimal("8.5"), new BigDecimal("8.67"));
         createScore(s3, new BigDecimal("9.5"), new BigDecimal("9.0"), new BigDecimal("9.0"), new BigDecimal("9.17"));
@@ -199,20 +195,17 @@ public class DataSeeder implements CommandLineRunner {
         java.util.List<SanPham> prods = sanPhamRepository.findAll();
         java.util.List<NhaCungCap> nccs = nhaCungCapRepository.findAll();
 
-        // PR 1: Chờ duyệt (Laptop & màn hình, < 50tr)
         YeuCauMuaSam pr1 = createPR(nv, "Laptop và màn hình văn phòng", "CHO_DUYET", new BigDecimal("45600000.00"), LocalDateTime.now().minusDays(2));
         if (prods.size() >= 2) {
             createItem(pr1, prods.get(0), 2, new BigDecimal("18000000.00"));
             createItem(pr1, prods.get(1), 2, new BigDecimal("4800000.00"));
         }
 
-        // PR 2: Chờ duyệt (Ghế làm việc, < 50tr)
         YeuCauMuaSam pr2 = createPR(nv, "Ghế làm việc văn phòng", "CHO_DUYET", new BigDecimal("15000000.00"), LocalDateTime.now().minusDays(4));
         if (prods.size() >= 8) {
             createItem(pr2, prods.get(7), 5, new BigDecimal("3000000.00"));
         }
 
-        // PR 3: Đã chọn NCC (05 Laptop, 90tr - Giám đốc duyệt)
         YeuCauMuaSam pr3 = createPR(nv, "Trang bị 05 laptop văn phòng", "DA_CHON_NCC", new BigDecimal("90000000.00"), LocalDateTime.now().minusDays(8));
         if (prods.size() >= 1) {
             createItem(pr3, prods.get(0), 5, new BigDecimal("18000000.00"));
@@ -221,7 +214,6 @@ public class DataSeeder implements CommandLineRunner {
             createLog(pr3, gd, "PHE_DUYET", "Ban Giám Đốc đồng ý phê duyệt gói trang bị laptop");
         }
 
-        // PR 4: Chờ báo giá (Văn phòng phẩm quý IV, 8.4tr - Trưởng phòng duyệt)
         YeuCauMuaSam pr4 = createPR(nv, "Văn phòng phẩm quý IV", "CHO_BAO_GIA", new BigDecimal("8400000.00"), LocalDateTime.now().minusDays(9));
         if (prods.size() >= 7) {
             createItem(pr4, prods.get(4), 100, new BigDecimal("65000.00"));
@@ -231,9 +223,7 @@ public class DataSeeder implements CommandLineRunner {
             createLog(pr4, tp, "PHE_DUYET", "Trưởng phòng duyệt mua VPP");
         }
 
-        // Tạo báo giá cho PR 4 từ các NCC
         if (nccs.size() >= 2 && prods.size() >= 7 && mh != null) {
-            // Báo giá 1 từ Hồng Hà (thấp hơn)
             BaoGia bg1 = new BaoGia();
             bg1.setYeuCauMuaSam(pr4);
             bg1.setNhaCungCap(nccs.get(2)); // Hồng Hà
@@ -245,7 +235,6 @@ public class DataSeeder implements CommandLineRunner {
             createQuoteItem(bg1, prods.get(4), 100, new BigDecimal("63000.00"));
             createQuoteItem(bg1, prods.get(5), 20, new BigDecimal("95000.00"));
 
-            // Báo giá 2 từ An Phát
             BaoGia bg2 = new BaoGia();
             bg2.setYeuCauMuaSam(pr4);
             bg2.setNhaCungCap(nccs.get(0)); // An Phát
@@ -258,7 +247,6 @@ public class DataSeeder implements CommandLineRunner {
             createQuoteItem(bg2, prods.get(5), 20, new BigDecimal("95000.00"));
         }
 
-        // Tạo báo giá chốt & PO cho PR 3
         if (nccs.size() >= 1 && prods.size() >= 1 && mh != null) {
             BaoGia bg3 = new BaoGia();
             bg3.setYeuCauMuaSam(pr3);
@@ -270,7 +258,6 @@ public class DataSeeder implements CommandLineRunner {
             bg3 = baoGiaRepository.save(bg3);
             createQuoteItem(bg3, prods.get(0), 5, new BigDecimal("17600000.00"));
 
-            // Đơn mua hàng PO
             DonMuaHang po = new DonMuaHang();
             po.setSoDonHang("PO-2026-0001");
             po.setYeuCauMuaSam(pr3);
@@ -292,7 +279,6 @@ public class DataSeeder implements CommandLineRunner {
             chiTietDonMuaHangRepository.save(ctpo);
         }
 
-        // PR 5: Đã duyệt (Máy in đa năng, 12tr - Trưởng phòng duyệt)
         YeuCauMuaSam pr5 = createPR(nv, "Máy in đa năng phòng kế toán", "DA_DUYET", new BigDecimal("12000000.00"), LocalDateTime.now().minusDays(10));
         if (prods.size() >= 3) {
             createItem(pr5, prods.get(2), 2, new BigDecimal("6000000.00"));
@@ -301,7 +287,6 @@ public class DataSeeder implements CommandLineRunner {
             createLog(pr5, tp, "PHE_DUYET", "Đã duyệt trang bị máy in cho kế toán");
         }
 
-        // PR 6: Từ chối (Thiết bị hội nghị, 24tr)
         YeuCauMuaSam pr6 = createPR(nv, "Thiết bị hội nghị trực tuyến", "TU_CHOI", new BigDecimal("24000000.00"), LocalDateTime.now().minusDays(12));
         if (prods.size() >= 4) {
             createItem(pr6, prods.get(3), 4, new BigDecimal("6000000.00"));

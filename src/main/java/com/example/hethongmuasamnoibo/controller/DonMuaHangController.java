@@ -35,7 +35,6 @@ public class DonMuaHangController {
     @Autowired
     private SanPhamRepository sanPhamRepository;
 
-    // 1. Danh sách đơn mua hàng PO
     @GetMapping
     public ResponseEntity<List<DonMuaHang>> getAll(
             @RequestParam(required = false) String search,
@@ -63,7 +62,6 @@ public class DonMuaHangController {
         return ResponseEntity.ok(list);
     }
 
-    // 2. Chi tiết 1 đơn hàng PO
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         Optional<DonMuaHang> opt = donMuaHangRepository.findById(id);
@@ -74,7 +72,6 @@ public class DonMuaHangController {
         return ResponseEntity.ok(po);
     }
 
-    // 3. Danh sách các PR đủ điều kiện lập PO (Đã chọn NCC & chưa có PO)
     @GetMapping("/eligible-prs")
     public ResponseEntity<List<Map<String, Object>>> getEligiblePrs() {
         List<YeuCauMuaSam> allPrs = yeuCauMuaSamRepository.findAll();
@@ -101,7 +98,6 @@ public class DonMuaHangController {
         return ResponseEntity.ok(result);
     }
 
-    // 4. Lập đơn đặt hàng PO mới (UC 3.3.13)
     @PostMapping
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> create(@RequestBody Map<String, Object> req) {
@@ -118,7 +114,6 @@ public class DonMuaHangController {
             return ResponseEntity.badRequest().body("Phiếu đề nghị mua sắm này đã được lập đơn đặt hàng");
         }
 
-        // Tìm báo giá được chọn
         List<BaoGia> quotes = baoGiaRepository.findByYeuCauMuaSam_MaYeuCau(prId);
         BaoGia chosenQuote = quotes.stream().filter(bg -> Boolean.TRUE.equals(bg.getDuocLuaChon())).findFirst().orElse(null);
         if (chosenQuote == null) {
@@ -129,7 +124,6 @@ public class DonMuaHangController {
         NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
         if (user == null) user = nguoiDungRepository.findAll().stream().findFirst().orElse(null);
 
-        // Sinh số đơn hàng không trùng lặp ngay cả khi đã xóa đơn nháp trước đó
         long maxId = donMuaHangRepository.findAll().stream()
                 .map(DonMuaHang::getMaDonHang)
                 .filter(Objects::nonNull)
@@ -150,7 +144,6 @@ public class DonMuaHangController {
 
         DonMuaHang savedPo = donMuaHangRepository.save(po);
 
-        // Lấy chi tiết sản phẩm từ báo giá chốt
         List<ChiTietBaoGia> quoteItems = chiTietBaoGiaRepository.findByBaoGia_MaBaoGia(chosenQuote.getMaBaoGia());
         BigDecimal total = BigDecimal.ZERO;
 
@@ -171,14 +164,12 @@ public class DonMuaHangController {
         savedPo.setTongTien(total);
         DonMuaHang finalPo = donMuaHangRepository.save(savedPo);
 
-        // Chuyển PR liên kết sang trạng thái DANG_MUA khi đã lập PO
         pr.setTrangThai("DANG_MUA");
         yeuCauMuaSamRepository.save(pr);
 
         return ResponseEntity.ok(finalPo);
     }
 
-    // 5. Sửa đơn hàng (chỉ khi MOI_TAO)
     @PutMapping("/{id}")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> req) {
@@ -228,7 +219,6 @@ public class DonMuaHangController {
         return ResponseEntity.ok(donMuaHangRepository.save(po));
     }
 
-    // 6. Xóa đơn hàng (chỉ khi MOI_TAO)
     @DeleteMapping("/{id}")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> delete(@PathVariable Long id) {
@@ -245,7 +235,6 @@ public class DonMuaHangController {
         chiTietDonMuaHangRepository.deleteAll(items);
         donMuaHangRepository.delete(po);
 
-        // Trả PR về DA_CHON_NCC để có thể lập lại PO hoặc chọn lại NCC
         if (linkedPr != null && "DANG_MUA".equalsIgnoreCase(linkedPr.getTrangThai())) {
             linkedPr.setTrangThai("DA_CHON_NCC");
             yeuCauMuaSamRepository.save(linkedPr);
@@ -253,7 +242,6 @@ public class DonMuaHangController {
         return ResponseEntity.ok("Xóa đơn đặt hàng thành công");
     }
 
-    // 7. Cập nhật trạng thái đơn hàng & ghi nhận số lượng thực nhận (UC 3.3.14)
     @PutMapping("/{id}/trang-thai")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestBody Map<String, Object> req) {
@@ -271,7 +259,6 @@ public class DonMuaHangController {
             return ResponseEntity.badRequest().body("Vui lòng lựa chọn trạng thái mới cho đơn hàng");
         }
 
-        // Cập nhật số lượng thực nhận nếu gửi lên
         if (req.containsKey("chiTietList")) {
             List<Map<String, Object>> items = (List<Map<String, Object>>) req.get("chiTietList");
             for (Map<String, Object> it : items) {
@@ -295,7 +282,6 @@ public class DonMuaHangController {
             }
         }
 
-        // Nếu chuyển sang ĐÃ NHẬN ĐỦ -> Không cho nghiệm thu trực tiếp từ MOI_TAO và kiểm tra số lượng thực nhận
         if ("DA_NHAN_DU".equalsIgnoreCase(newStatus)) {
             if ("MOI_TAO".equalsIgnoreCase(po.getTrangThai())) {
                 return ResponseEntity.badRequest().body("Đơn hàng mới tạo chưa được gửi nhà cung cấp / giao hàng, không thể nghiệm thu trực tiếp");
@@ -307,14 +293,12 @@ public class DonMuaHangController {
                 }
             }
 
-            // Tự động chuyển PR liên kết sang DA_HOAN_THANH
             if (po.getYeuCauMuaSam() != null) {
                 YeuCauMuaSam pr = po.getYeuCauMuaSam();
                 pr.setTrangThai("DA_HOAN_THANH");
                 yeuCauMuaSamRepository.save(pr);
             }
         } else if ("DA_HUY".equalsIgnoreCase(newStatus)) {
-            // Khi hủy PO, trả PR liên kết về CHO_BAO_GIA và reset cờ chọn NCC để có thể chọn lại NCC hoặc lập PO mới
             if (po.getYeuCauMuaSam() != null) {
                 YeuCauMuaSam pr = po.getYeuCauMuaSam();
                 if ("DANG_MUA".equalsIgnoreCase(pr.getTrangThai()) || "DA_CHON_NCC".equalsIgnoreCase(pr.getTrangThai())) {

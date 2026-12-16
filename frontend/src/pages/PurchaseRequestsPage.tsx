@@ -50,16 +50,13 @@ interface PurchaseRequestsPageProps {
 export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBreadcrumbChange }) => {
   const { currentUser } = useAuth();
 
-  // Navigation mode: 'list' | 'create' | 'edit' | 'detail'
   const [viewMode, setViewMode] = useState<'list' | 'create' | 'edit' | 'detail'>('list');
 
-  // Master data
   const [requests, setRequests] = useState<YeuCauMuaSam[]>([]);
   const [products, setProducts] = useState<SanPham[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<boolean>(false);
 
-  // Filter & Search in List
   const [search, setSearch] = useState('');
   const [selectedKpiCard, setSelectedKpiCard] = useState<KpiGroupId>('ALL');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -71,24 +68,20 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
   const [pageSize, setPageSize] = useState(10);
   const [rejectionDetails, setRejectionDetails] = useState<Record<number, { reason: string; rejectedBy: string }>>({});
 
-  // Active items for Detail & Edit & Delete
   const [selectedPR, setSelectedPR] = useState<any | null>(null);
   const [editingPR, setEditingPR] = useState<any | null>(null);
   const [deletingPR, setDeletingPR] = useState<any | null>(null);
 
-  // Form states for Create & Edit
   const [formTitle, setFormTitle] = useState('');
   const [formItems, setFormItems] = useState<PRLineItem[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Notification banners (toast)
   const [banner, setBanner] = useState<{
     type: 'success' | 'error' | 'warning';
     title: string;
     desc?: string;
   } | null>(null);
 
-  // Tự động ẩn thông báo sau 4 giây
   useEffect(() => {
     if (!banner) return;
     const timer = setTimeout(() => {
@@ -97,7 +90,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return () => clearTimeout(timer);
   }, [banner]);
 
-  // Đóng modal xóa bằng phím Escape
   useEffect(() => {
     if (!deletingPR) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -107,8 +99,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [deletingPR]);
 
-  // Synchronize breadcrumbs with parent TopBar:
-  // Theo mục A2: Ẩn breadcrumb ở trang danh sách (viewMode === 'list')
   useEffect(() => {
     if (!onBreadcrumbChange) return;
     if (viewMode === 'create') onBreadcrumbChange('Tạo mới', true);
@@ -117,7 +107,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     else onBreadcrumbChange(undefined, false);
   }, [viewMode, onBreadcrumbChange]);
 
-  // Format Helpers
   const formatMoney = (val: number | string) => {
     const num = Number(val) || 0;
     return new Intl.NumberFormat('vi-VN').format(num) + ' ₫';
@@ -160,21 +149,18 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return `${date}, ${time}`;
   };
 
-  // Kiểm tra vai trò: chỉ là nhân viên đề nghị (không kiêm duyệt/mua/admin)
   const isOnlyRequester = useMemo(() => {
     const roles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
     return roles.includes('NHAN_VIEN_YEU_CAU') && 
       !roles.some(r => ['TRUONG_PHONG', 'GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
   }, [currentUser]);
 
-  // Kiểm tra vai trò: Trưởng phòng (chỉ xem yêu cầu thuộc phòng ban của mình)
   const isOnlyDepartmentManager = useMemo(() => {
     const roles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
     return roles.includes('TRUONG_PHONG') &&
       !roles.some(r => ['GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
   }, [currentUser]);
 
-  // Load Data from Backend
   const loadData = () => {
     setLoading(true);
     setLoadError(false);
@@ -217,13 +203,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     loadData();
   }, [currentUser]);
 
-  // Tính toán số liệu KPI từ chính danh sách requests:
-  // Đảm bảo: pendingCount + approvedCount + processingCount + rejectedCount === totalCount
   const calculatedStats = useMemo(() => {
     return calculateKpiStats(requests);
   }, [requests]);
 
-  // Danh sách người tạo duy nhất để phục vụ bộ lọc của Quản trị viên
   const uniqueCreators = useMemo(() => {
     const map = new Map<number, string>();
     for (const r of requests) {
@@ -234,7 +217,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return Array.from(map.entries()).map(([maNguoiDung, hoVaTen]) => ({ maNguoiDung, hoVaTen }));
   }, [requests]);
 
-  // Tải thông tin lý do và người từ chối cho các yêu cầu bị từ chối
   useEffect(() => {
     const rejectedItems = requests.filter(r => r.trangThai === 'TU_CHOI' && r.maYeuCau);
     rejectedItems.forEach(item => {
@@ -259,14 +241,12 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     });
   }, [requests]);
 
-  // Xác định xem đang có bộ lọc hoạt động hay không
   const hasActiveFilter = Boolean(search.trim()) || 
     statusFilter !== 'all' || 
     dateFilter !== 'all' || 
     creatorFilter !== 'all' || 
     selectedKpiCard !== 'ALL';
 
-  // Helper xác định bước xử lý hiện tại và bộ phận chịu trách nhiệm
   const getProcessStepInfo = (pr: YeuCauMuaSam) => {
     switch (pr.trangThai) {
       case 'CHO_DUYET':
@@ -288,7 +268,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }
   };
 
-  // Filtered requests
   const filteredRequests = useMemo(() => {
     const q = search.trim().toLowerCase();
     const result = requests.filter(item => {
@@ -298,10 +277,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       
       const matchSearch = !q || codeStr.includes(q) || titleStr.includes(q) || userStr.includes(q);
       
-      // Lọc theo nhóm thẻ KPI đang chọn
       const matchKpi = matchesKpiGroup(item, selectedKpiCard);
 
-      // Lọc theo trạng thái cụ thể từ dropdown
       let matchStatus = true;
       if (statusFilter !== 'all') {
         if (statusFilter === 'CHO_DUYET') {
@@ -319,13 +296,11 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         }
       }
 
-      // Lọc theo người tạo (dành cho Admin / các vai trò quản lý)
       let matchCreator = true;
       if (creatorFilter !== 'all') {
         matchCreator = String(item.nguoiYeuCau?.maNguoiDung) === creatorFilter;
       }
 
-      // Lọc theo ngày tạo
       let matchDate = true;
       if (dateFilter !== 'all' && item.ngayTao) {
         const itemDate = new Date(item.ngayTao).getTime();
@@ -340,7 +315,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       return matchSearch && matchKpi && matchStatus && matchCreator && matchDate;
     });
 
-    // Sắp xếp
     result.sort((a, b) => {
       if (sortField === 'tongTienDuKien') {
         const amtA = Number(a.tongTienDuKien) || 0;
@@ -356,12 +330,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return result;
   }, [requests, search, selectedKpiCard, statusFilter, creatorFilter, dateFilter, sortField, sortOrder]);
 
-  // Tự động quay về trang 1 khi thay đổi bộ lọc hoặc số lượng dòng/trang
   useEffect(() => {
     setCurrentPage(1);
   }, [search, selectedKpiCard, statusFilter, creatorFilter, dateFilter, pageSize]);
 
-  // Tính toán dữ liệu phân trang
   const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, filteredRequests.length);
@@ -369,12 +341,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     return filteredRequests.slice(startIndex, endIndex);
   }, [filteredRequests, startIndex, endIndex]);
 
-  // Compute Grand Total of Line Items
   const currentTotalAmount = useMemo(() => {
     return formItems.reduce((acc, it) => acc + (it.soLuong * it.donGiaDuKien), 0);
   }, [formItems]);
 
-  // Helper to initialize Create View
   const handleOpenCreate = () => {
     setFormTitle('');
     setFormError(null);
@@ -390,7 +360,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     setViewMode('create');
   };
 
-  // Helper to open Detail View
   const handleOpenDetail = (pr: any) => {
     setLoading(true);
     api.get(`/yeu-cau-mua-sam/${pr.maYeuCau}`)
@@ -399,7 +368,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         setViewMode('detail');
       })
       .catch(() => {
-        // Fallback default detailed item
         setSelectedPR({
           ...pr,
           chiTietList: [
@@ -416,7 +384,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       .finally(() => setLoading(false));
   };
 
-  // Helper to open Edit View
   const handleOpenEdit = (pr: any) => {
     if (pr.trangThai === 'DA_DUYET' || pr.trangThai === 'DANG_MUA') {
       setBanner({
@@ -446,7 +413,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             donGiaDuKien: ct.donGiaDuKien || 1000000
           })));
         } else {
-          // Default 2 lines from Figma
           setFormItems([
             { id: 'edit-1', sanPhamId: 1, tenSanPham: 'Laptop Dell Latitude 3540', maSanPhamCode: 'SP001', danhMucTen: 'Thiết bị công nghệ', donViTinh: 'Chiếc', soLuong: 2, donGiaDuKien: 18000000 },
             { id: 'edit-2', sanPhamId: 2, tenSanPham: 'Màn hình Dell P2425H 24 inch', maSanPhamCode: 'SP008', danhMucTen: 'Thiết bị công nghệ', donViTinh: 'Chiếc', soLuong: 4, donGiaDuKien: 2400000 }
@@ -463,7 +429,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       });
   };
 
-  // Helper to add product line (cho phép tự ghi tay tên sản phẩm và đơn vị tính)
   const handleAddLine = () => {
     const newLine: PRLineItem = {
       id: `item-${Date.now()}-${Math.random()}`,
@@ -475,7 +440,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     setFormItems(prev => [...prev, newLine]);
   };
 
-  // Helper to remove product line
   const handleRemoveLine = (id: string) => {
     if (formItems.length <= 1) {
       setFormError('Phiếu yêu cầu mua sắm phải có ít nhất 01 dòng sản phẩm.');
@@ -484,7 +448,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     setFormItems(formItems.filter(it => it.id !== id));
   };
 
-  // Helper to update product name (tự ghi tay hoặc chọn từ gợi ý catalog)
   const handleUpdateName = (id: string, name: string) => {
     const matched = products.find(p => p.tenSanPham?.toLowerCase() === name.trim().toLowerCase());
     setFormItems(prev => prev.map(it => {
@@ -498,12 +461,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }));
   };
 
-  // Helper to update unit of measure (tự ghi tay)
   const handleUpdateUnit = (id: string, unit: string) => {
     setFormItems(prev => prev.map(it => it.id === id ? { ...it, donViTinh: unit } : it));
   };
 
-  // Helper to change product in row (fallback nếu có)
   const handleChangeProduct = (id: string, newProdId: number) => {
     const prod = products.find(p => p.maSanPham === newProdId);
     if (!prod) return;
@@ -522,17 +483,14 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }));
   };
 
-  // Helper to update quantity
   const handleUpdateQty = (id: string, qty: number) => {
     setFormItems(formItems.map(it => it.id === id ? { ...it, soLuong: qty } : it));
   };
 
-  // Helper to update unit price
   const handleUpdatePrice = (id: string, price: number) => {
     setFormItems(formItems.map(it => it.id === id ? { ...it, donGiaDuKien: price } : it));
   };
 
-  // Submit Create PR
   const handleSubmitCreate = async () => {
     setFormError(null);
     if (!formTitle.trim()) {
@@ -587,7 +545,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }
   };
 
-  // Submit Update PR
   const handleSubmitUpdate = async () => {
     if (!editingPR) return;
     setFormError(null);
@@ -636,7 +593,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
       setViewMode('list');
     } catch (err: any) {
       console.warn('API update failed, applying local state update:', err);
-      // Cập nhật ngay trong danh sách local để giao diện mượt mà và không báo lỗi đơ máy
       setRequests(prev => prev.map(item => {
         if (item.maYeuCau === editingPR.maYeuCau) {
           return {
@@ -657,7 +613,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }
   };
 
-  // Execute Delete PR
   const handleConfirmDelete = async () => {
     if (!deletingPR) return;
     try {
@@ -680,7 +635,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
     }
   };
 
-  // UC 3.3.9: Lập yêu cầu báo giá RFQ
   const handleCreateRFQ = async (prId: number) => {
     try {
       await api.post(`/yeu-cau-mua-sam/${prId}/rfq`);
@@ -705,7 +659,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
   return (
     <div className="space-y-6">
 
-      {/* FLOATING TOAST NOTIFICATION: Tự động ẩn sau 4s, xuất hiện góc trên bên phải */}
       {banner && (
         <div
           className="fixed top-5 right-5 z-50 max-w-md w-[calc(100%-2.5rem)] sm:w-full pointer-events-auto"
@@ -753,19 +706,14 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 1. MÀN HÌNH TẠO YÊU CẦU MUA SẮM (viewMode === 'create')                   */}
-      {/* ========================================================================= */}
       {viewMode === 'create' && (
         <div className="space-y-6">
-          {/* HEADER: Title (Đã bỏ Quay lại danh sách vì đã có nút Hủy bỏ bên dưới) */}
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-semibold text-slate-900 leading-8">
               Tạo yêu cầu mua sắm
             </h1>
           </div>
 
-          {/* CARD 1: THÔNG TIN YÊU CẦU */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="px-6 py-4 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Thông tin yêu cầu</h2>
@@ -795,7 +743,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD 2: SẢN PHẨM YÊU CẦU */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 flex items-center justify-between border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Sản phẩm yêu cầu</h2>
@@ -804,7 +751,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </span>
             </div>
 
-            {/* Table Lines */}
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="h-11 bg-slate-50 text-xs font-medium text-slate-500 border-b border-slate-200">
@@ -827,7 +773,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
 
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/50">
-                        {/* Cột 1: Tự ghi tay hoặc chọn gợi ý từ catalog */}
                         <td className="px-6 py-4">
                           <input
                             type="text"
@@ -842,7 +787,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                           />
                         </td>
 
-                        {/* Cột 2: Tự ghi tay đơn vị tính */}
                         <td className="w-32 px-4 py-4">
                           <input
                             type="text"
@@ -854,7 +798,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                           />
                         </td>
 
-                        {/* Cột 3: Số lượng */}
                         <td className="px-4 py-4">
                           <input
                             type="number"
@@ -868,7 +811,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                           />
                         </td>
 
-                        {/* Cột 4: Đơn giá dự kiến */}
                         <td className="px-4 py-4">
                           <input
                             type="number"
@@ -883,12 +825,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                           />
                         </td>
 
-                        {/* Cột 5: Thành tiền */}
                         <td className="px-4 py-4 text-right tabular-nums text-slate-900 text-sm font-semibold">
                           {formatNumberOnly(rowTotal)}
                         </td>
 
-                        {/* Cột 6: Nút xóa */}
                         <td className="px-4 py-4 text-center">
                           <button
                             type="button"
@@ -912,7 +852,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </table>
             </div>
 
-            {/* Thêm sản phẩm row */}
             <div className="px-6 py-4 flex items-center border-t border-slate-200 bg-white">
               <button
                 type="button"
@@ -924,7 +863,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </button>
             </div>
 
-            {/* Datalist gợi ý từ Catalog (vẫn cho phép gõ tự do 100%) */}
             <datalist id="pr-catalog-products-list">
               {products.map(sp => (
                 <option key={sp.maSanPham} value={sp.tenSanPham}>
@@ -933,7 +871,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               ))}
             </datalist>
 
-            {/* Total summary bar */}
             <div className="p-6 bg-slate-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-slate-200 gap-3">
               <span className="text-sm text-slate-500 font-normal">
                 {formItems.length} sản phẩm (Đơn vị tính: VND)
@@ -947,7 +884,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* Validation Error banner if triggered */}
           {formError && (
             <div className="p-4 bg-status-rejected-background rounded-lg border border-rose-200 flex items-center gap-3 text-status-rejected-text text-sm font-medium">
               <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -955,7 +891,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           )}
 
-          {/* FOOTER ACTIONS */}
           <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-sm font-semibold text-slate-900 tabular-nums">
               Tổng dự kiến: {formatVNDText(currentTotalAmount)}
@@ -980,12 +915,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 2. MÀN HÌNH CHI TIẾT YÊU CẦU (viewMode === 'detail')                       */}
-      {/* ========================================================================= */}
       {viewMode === 'detail' && selectedPR && (
         <div className="space-y-6">
-          {/* HEADER */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-slate-900 leading-8">
@@ -1032,7 +963,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD 1: THÔNG TIN YÊU CẦU */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Thông tin yêu cầu</h2>
@@ -1059,7 +989,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD 2: SẢN PHẨM YÊU CẦU */}
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Sản phẩm yêu cầu</h2>
@@ -1115,7 +1044,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </table>
             </div>
 
-            {/* Total Summary Footer */}
             <div className="p-6 bg-slate-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-slate-200 gap-3">
               <span className="text-sm text-slate-500 font-normal">
                 {selectedPR.chiTietList?.length || 1} sản phẩm (Đơn vị tính: VND)
@@ -1129,7 +1057,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD 3: LỊCH SỬ XỬ LÝ (PHÊ DUYỆT) */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 border-b border-slate-200 flex items-center justify-between">
               <div>
@@ -1196,12 +1123,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 3. MÀN HÌNH CHỈNH SỬA YÊU CẦU MUA SẮM (viewMode === 'edit')               */}
-      {/* ========================================================================= */}
       {viewMode === 'edit' && editingPR && (
         <div className="space-y-6 animate-operate-view">
-          {/* HEADER */}
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-semibold text-slate-900 leading-8">
@@ -1217,7 +1140,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD 1: THÔNG TIN YÊU CẦU */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="px-6 py-4 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Thông tin yêu cầu</h2>
@@ -1247,7 +1169,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* CARD 2: SẢN PHẨM YÊU CẦU */}
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-6 flex items-center justify-between border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">Sản phẩm yêu cầu</h2>
@@ -1256,7 +1177,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </span>
             </div>
 
-            {/* Table Lines */}
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="h-11 bg-slate-50 text-xs font-medium text-slate-500 border-b border-slate-200">
@@ -1279,7 +1199,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
 
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/50">
-                        {/* Cột 1: Tên sản phẩm ghi tay hoặc chọn gợi ý */}
                         <td className="px-6 py-4">
                           <input
                             type="text"
@@ -1293,7 +1212,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             } focus:ring-1 focus:ring-[#4F46E5] text-slate-900 text-sm placeholder:text-slate-500`}
                           />
                         </td>
-                        {/* Cột 2: Đơn vị tính ghi tay */}
                         <td className="w-32 px-4 py-4">
                           <input
                             type="text"
@@ -1355,7 +1273,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </table>
             </div>
 
-            {/* Add Line Row */}
             <div className="px-6 py-4 flex items-center border-t border-slate-200 bg-white">
               <button
                 type="button"
@@ -1367,7 +1284,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </button>
             </div>
 
-            {/* Total Summary Footer */}
             <div className="p-6 bg-slate-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-slate-200 gap-3">
               <span className="text-sm text-slate-500 font-normal">
                 {formItems.length} sản phẩm (Đơn vị tính: VND)
@@ -1381,7 +1297,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           </div>
 
-          {/* Error alert if any */}
           {formError && (
             <div className="p-4 bg-status-rejected-background rounded-lg border border-rose-200 flex items-center gap-3 text-status-rejected-text text-sm font-medium">
               <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -1389,7 +1304,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </div>
           )}
 
-          {/* FOOTER ACTIONS */}
           <div className="pt-6 border-t border-slate-200 flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-900">
               Tổng dự kiến: {formatVNDText(currentTotalAmount)}
@@ -1414,12 +1328,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 4. MÀN HÌNH DANH SÁCH YÊU CẦU MUA SẮM (viewMode === 'list')               */}
-      {/* ========================================================================= */}
       {viewMode === 'list' && (
         <div className="space-y-6">
-          {/* HEADER CHUẨN THUẬT NGỮ */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">
@@ -1430,7 +1340,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </p>
             </div>
 
-            {/* Nút Tạo yêu cầu */}
             <button
               type="button"
               onClick={handleOpenCreate}
@@ -1441,7 +1350,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             </button>
           </div>
 
-          {/* THANH TAB LỌC TRẠNG THÁI + TỔNG DỰ KIẾN */}
           {(() => {
             const statusTabs: { id: KpiGroupId; label: string; count: number }[] = [
               { id: 'ALL', label: 'Tất cả', count: calculatedStats.totalCount },
@@ -1500,10 +1408,8 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
             );
           })()}
 
-          {/* BẢNG DANH SÁCH YÊU CẦU */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             
-            {/* Title Bar Trong Bảng - Màu trung tính, hiển thị đúng phạm vi vai trò */}
             <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <h2 className="font-semibold text-sm text-slate-900">
                 {isOnlyRequester ? 'Yêu cầu của tôi' : 'Danh sách yêu cầu mua sắm'}
@@ -1513,7 +1419,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </span>
             </div>
 
-            {/* Thanh Tìm Kiếm Và Bộ Lọc */}
             <div className="p-4 bg-slate-50/50 border-b border-slate-200 flex flex-wrap items-center gap-3">
               <div className="relative w-full sm:flex-1 sm:min-w-[240px]">
                 <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3 pointer-events-none" />
@@ -1527,7 +1432,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 />
               </div>
 
-              {/* Bộ lọc người tạo (chỉ dành cho Quản trị viên / người xem toàn bộ) */}
               {!isOnlyRequester && uniqueCreators.length > 0 && (
                 <div className="w-full sm:w-48">
                   <select
@@ -1549,7 +1453,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </div>
               )}
 
-              {/* Bộ lọc ngày tạo */}
               <div className="w-full sm:w-44">
                 <select
                   value={dateFilter}
@@ -1566,7 +1469,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </select>
               </div>
 
-              {/* Nút Xóa bộ lọc (Chỉ hiện khi đang có bộ lọc và danh sách còn kết quả, tránh trùng nút ở Empty State) */}
               {hasActiveFilter && filteredRequests.length > 0 && (
                 <button
                   type="button"
@@ -1586,9 +1488,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               )}
             </div>
 
-            {/* TABLE BODY HOẶC CÁC TRẠNG THÁI GIAO DIỆN (LOADING / EMPTY / ERROR) */}
             {loading ? (
-              /* TRẠNG THÁI ĐANG TẢI (SKELETON TABLE) */
               <div className="p-6 space-y-4">
                 <div className="h-9 bg-slate-100 rounded-lg animate-pulse" />
                 <div className="h-12 bg-slate-100 rounded-lg animate-pulse" />
@@ -1600,7 +1500,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </div>
               </div>
             ) : loadError ? (
-              /* TRẠNG THÁI LỖI TẢI */
               <div className="py-16 px-6 text-center flex flex-col items-center justify-center">
                 <div className="w-14 h-14 bg-rose-50 rounded-lg flex items-center justify-center mb-4 text-rose-600 border border-rose-100">
                   <AlertTriangle className="w-7 h-7" />
@@ -1621,7 +1520,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </button>
               </div>
             ) : requests.length === 0 ? (
-              /* TRẠNG THÁI DANH SÁCH RỖNG */
               <div className="py-16 px-6 text-center flex flex-col items-center justify-center">
                 <div className="w-14 h-14 bg-indigo-50 rounded-lg flex items-center justify-center mb-4 text-[#4F46E5]">
                   <ShoppingBag className="w-7 h-7" />
@@ -1642,7 +1540,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </button>
               </div>
             ) : filteredRequests.length === 0 ? (
-              /* TRẠNG THÁI LỌC KHÔNG RA KẾT QUẢ */
               <div className="py-16 px-6 text-center flex flex-col items-center justify-center">
                 <div className="w-14 h-14 bg-slate-100 rounded-lg flex items-center justify-center mb-4 text-slate-400">
                   <Search className="w-7 h-7" />
@@ -1669,9 +1566,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </button>
               </div>
             ) : (
-              /* BẢNG DỮ LIỆU ĐẦY ĐỦ + CARD VIEW CHO MOBILE */
               <>
-                {/* Mobile Card List (< md) */}
                 <div className="md:hidden divide-y divide-slate-200">
                   {paginatedRequests.map((item) => {
                     const codeStr = formatCode(item);
@@ -1764,7 +1659,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                   })}
                 </div>
 
-                {/* Desktop Table (>= md) */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
@@ -1842,7 +1736,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                             key={item.maYeuCau} 
                             className="hover:bg-slate-50/70 transition-colors group"
                           >
-                            {/* Mã phiếu / Nội dung */}
                             <td className="py-3.5 pl-6 pr-4 align-middle">
                               <button
                                 type="button"
@@ -1859,7 +1752,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                               </button>
                             </td>
 
-                            {/* Cột theo vai trò: Nhân viên thấy bước/người xử lý, Quản trị viên thấy người tạo */}
                             {isOnlyRequester ? (
                               <td className="py-3.5 px-4">
                                 {(() => {
@@ -1884,12 +1776,10 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                               </td>
                             )}
 
-                            {/* Tổng tiền dự kiến (đ) */}
                             <td className="py-3.5 px-4 text-right font-bold text-slate-900 text-xs tabular-nums">
                               {formatNumberOnly(item.tongTienDuKien)}
                             </td>
 
-                            {/* Trạng thái kèm lý do inline cho Từ chối duyệt */}
                             <td className="py-3.5 px-4">
                               <StatusBadge 
                                 status={item.trangThai} 
@@ -1903,18 +1793,15 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                               )}
                             </td>
 
-                            {/* Ngày tạo */}
                             <td className="py-3.5 px-4 text-slate-600 font-medium text-xs tabular-nums">
                               {formatDate(item.ngayTao)}
                             </td>
 
-                          {/* Thao tác (Sửa và Xóa: 32x32px, gap 8px, tooltip giải thích khi vô hiệu hóa) */}
                           <td className="py-3.5 pr-6 pl-4 text-right">
                             {(() => {
                               const canEditOrDelete = item.trangThai === 'CHO_DUYET' || item.trangThai === 'TU_CHOI';
                               return (
                                 <div className="inline-flex items-center gap-2 justify-end">
-                                  {/* Nút Sửa: 32x32px */}
                                   <button
                                     type="button"
                                     disabled={!canEditOrDelete}
@@ -1934,7 +1821,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                                     <Pencil className="w-4 h-4 transition-transform duration-200 ease-out group-hover/edit:-rotate-6" />
                                   </button>
 
-                                  {/* Nút Xóa: 32x32px, khoảng cách 8px */}
                                   <button
                                     type="button"
                                     disabled={!canEditOrDelete}
@@ -1966,7 +1852,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </>
             )}
 
-            {/* Pagination Footer - Phân trang động hoàn chỉnh */}
             <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3 bg-white">
               <span className="tabular-nums">
                 {filteredRequests.length === 0 ? (
@@ -1977,7 +1862,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
               </span>
 
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {/* Chọn số dòng hiển thị trên mỗi trang */}
                 <select
                   value={pageSize}
                   onChange={(e) => {
@@ -1994,7 +1878,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                 </select>
 
                 <div className="flex items-center gap-1 ml-1">
-                  {/* Nút Trước */}
                   <button
                     type="button"
                     disabled={currentPage <= 1}
@@ -2008,7 +1891,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                     Trước
                   </button>
 
-                  {/* Danh sách các nút số trang (có rút gọn dấu ... khi nhiều trang) */}
                   {(() => {
                     const pages: (number | 'ellipsis')[] = [];
                     if (totalPages <= 7) {
@@ -2044,7 +1926,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                     );
                   })()}
 
-                  {/* Nút Sau */}
                   <button
                     type="button"
                     disabled={currentPage >= totalPages}
@@ -2065,9 +1946,6 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 5. DANGER DELETE CONFIRMATION MODAL                                        */}
-      {/* ========================================================================= */}
       {deletingPR && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4 animate-operate-backdrop"

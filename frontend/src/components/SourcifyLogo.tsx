@@ -17,14 +17,12 @@ export const SourcifyLogo: React.FC<SourcifyLogoProps> = ({
 
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
-      {/* BÊN TRÁI: LOGO BẠN DÁN VÀO */}
       <img
         src={logoImg}
         alt="Sourcify Logo"
         className={`${imgHeight} w-auto object-contain shrink-0`}
       />
 
-      {/* BÊN PHẢI: TÊN THƯƠNG HIỆU BASIC */}
       {showText && (
         <span className={`font-bold tracking-tight text-slate-900 font-sans ${textSize}`}>
           Sourcify

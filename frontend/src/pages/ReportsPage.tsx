@@ -30,7 +30,6 @@ type TableTab = 'PO' | 'PR';
 type PresetPeriod = 'all' | 'today' | 'this_month' | 'this_quarter' | 'this_year' | 'custom';
 type ToggleMode = 'monthly' | 'cumulative';
 
-/** Smooth 60fps count-up interpolation for KPI numbers, respecting prefers-reduced-motion. */
 function useAnimatedNumber(target: number, duration = 380): number {
   const [display, setDisplay] = useState(target);
   const currentRef = useRef(target);
@@ -72,7 +71,6 @@ function useAnimatedNumber(target: number, duration = 380): number {
   return display;
 }
 
-/** Progressive View Transitions API helper with instant fallback on unsupported browsers. */
 function runViewTransition(update: () => void) {
   const prefersReduced =
     typeof window !== 'undefined' &&
@@ -212,7 +210,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     return formatVND(num);
   };
 
-  // Base Data from Backend
   const effectivePO = useMemo(() => {
     if (stats && Array.isArray(stats.danhSachPO)) return stats.danhSachPO;
     return [];
@@ -223,7 +220,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     return [];
   }, [stats]);
 
-  // Target Year from date filters
   const targetYear = useMemo(() => {
     if (denNgay) {
       const yr = new Date(denNgay).getFullYear();
@@ -236,7 +232,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     return 2026;
   }, [tuNgay, denNgay]);
 
-  // Calculations based on PRs and POs
   const {
     approvedBudget,
     actualSpend,
@@ -254,7 +249,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     const prList = effectivePR;
     const poList = effectivePO;
 
-    // Approved PRs: DA_DUYET, DA_CHON_NCC, CHO_BAO_GIA, DA_HOAN_THANH
     const approvedPRs = prList.filter((p: any) => 
       ['DA_DUYET', 'DA_CHON_NCC', 'CHO_BAO_GIA', 'DA_HOAN_THANH'].includes(p.trangThai)
     );
@@ -269,7 +263,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     const shipPo = stats?.poTheoTrangThai?.DANG_GIAO_HANG ?? poList.filter((p: any) => p.trangThai === 'DANG_GIAO_HANG').length;
     const activePoCount = poList.filter((p: any) => p.trangThai !== 'DA_HUY').length;
 
-    // 4 Status Breakdown groups
     const pendingList = prList.filter((p: any) => ['CHO_DUYET', 'CHO_DUYET_CAP_2'].includes(p.trangThai));
     const buyingList = prList.filter((p: any) => ['CHO_BAO_GIA', 'DA_CHON_NCC', 'DANG_MUA'].includes(p.trangThai));
     const level1List = prList.filter((p: any) => p.trangThai === 'DA_DUYET');
@@ -317,7 +310,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
   const animatedCompletedPO = useAnimatedNumber(completedPOCount);
   const animatedTotalPO = useAnimatedNumber(totalPOCount);
 
-  // 12 Months Bar Chart Data - 100% computed from real PRs and POs
   const { monthlyChartData, chartMaxScale, yTicks, defaultHighlightIndex } = useMemo(() => {
     const monthlyPR = new Array(12).fill(0);
     const monthlyPO = new Array(12).fill(0);
@@ -416,7 +408,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     };
   }, [effectivePR, effectivePO, targetYear, chartMode]);
 
-  // Department Colors Palette for Donut
   const DEPT_COLORS = [
     { stroke: '#4f46e5', bg: 'bg-indigo-600', text: 'text-indigo-600' },
     { stroke: '#06b6d4', bg: 'bg-cyan-500', text: 'text-cyan-500' },
@@ -447,7 +438,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     return { fullName: name || 'Khác', shortName: stripped || 'Khác', code: (stripped.slice(0, 3) || 'KHA').toUpperCase() };
   };
 
-  // Department Spend Breakdown - 100% computed from real POs & PRs
   const deptSpendData = useMemo(() => {
     const spendMap: Record<string, { spend: number; poCount: number }> = {};
     const prMap: Record<string, { count: number; statuses: string[] }> = {};
@@ -560,9 +550,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
     };
   }, [effectivePO, effectivePR]);
 
-  // Top Suppliers List - 100% computed from real POs
   const { topSuppliers, activeSuppliersCount } = useMemo(() => {
-    // Build supplier map purely from real PO data — no hardcoded baseline
     const suppMap: Record<string, { id: number; name: string; taxCode: string; poCount: number; totalVal: number }> = {};
 
     effectivePO.forEach((po: any) => {
@@ -635,7 +623,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
 
   return (
     <div className="space-y-4 pb-16 text-slate-800">
-      {/* Toast Banner */}
       {banner && (
         <div className={`p-3 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -653,7 +640,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
         </div>
       )}
 
-      {/* SECTION A: Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -686,9 +672,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
         </div>
       </div>
 
-      {/* SECTION A: Global Filter Card */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-2xs space-y-2.5">
-        {/* Row 1: Department selector */}
         <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-100">
           <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">Phòng ban:</span>
@@ -708,9 +692,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </select>
         </div>
 
-        {/* Row 2: Date presets, custom range inputs & actions */}
         <form onSubmit={handleApplyFilter} className="flex flex-wrap items-center justify-between gap-2.5">
-          {/* Segmented Period Tabs */}
           <div className="flex flex-wrap items-center bg-slate-100/90 p-0.5 rounded-lg gap-0.5 w-full sm:w-auto">
             {[
               { id: 'all', label: 'Tất cả' },
@@ -738,7 +720,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             })}
           </div>
 
-          {/* Date range inputs */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto">
             <div className="flex items-center gap-1 text-xs text-slate-600 font-medium whitespace-nowrap">
               <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
@@ -769,7 +750,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </div>
           </div>
 
-          {/* Action buttons */}
           <div className="flex items-center justify-end gap-1.5 w-full sm:w-auto">
             <button
               type="submit"
@@ -790,9 +770,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
         </form>
       </div>
 
-      {/* SECTION B: 4 Summary KPI Strip */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-        {/* Card 1: Tổng dự toán đã duyệt */}
         <div className="p-4 flex flex-col justify-between">
           <span className="text-xs font-medium text-slate-600">
             Tổng dự toán đã duyệt
@@ -807,7 +785,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </div>
         </div>
 
-        {/* Card 2: Đã cam kết hợp đồng (PO) */}
         <div className="p-4 flex flex-col justify-between">
           <span className="text-xs font-medium text-slate-600">
             Đã cam kết hợp đồng (PO)
@@ -822,7 +799,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </div>
         </div>
 
-        {/* Card 3: Dự toán chưa lập PO */}
         <div className="p-4 flex flex-col justify-between">
           <span className="text-xs font-medium text-slate-600">
             Dự toán chưa lập PO
@@ -837,7 +813,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </div>
         </div>
 
-        {/* Card 4: Tỷ lệ nghiệm thu hoàn tất */}
         <div className="p-4 flex flex-col justify-between">
           <span className="text-xs font-medium text-slate-600">
             Tỷ lệ nghiệm thu hoàn tất
@@ -853,9 +828,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
         </div>
       </div>
 
-      {/* SECTION C: Chart & Status Breakdown (Middle 2-Column Grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left Column: Dự toán đã duyệt và cam kết PO (Bar Chart) */}
         <div className="lg:col-span-8 bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -866,7 +839,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                 </p>
               </div>
 
-              {/* Toggle Mode: Theo tháng / Lũy kế */}
               <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs self-start sm:self-center">
                 <button
                   type="button"
@@ -889,7 +861,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
               </div>
             </div>
 
-            {/* Legends */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5">
               <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600 whitespace-nowrap">
                 <span className="w-2 h-2 rounded-xs bg-[#4f46e5] inline-block shrink-0" />
@@ -901,12 +872,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
               </span>
             </div>
 
-            {/* Chart Graphic Area */}
             <div className="mt-1 pt-16 relative overflow-x-auto custom-scrollbar pb-1">
               <div className="min-w-[460px]">
-                {/* Plot Area: Y-axis Ticks + Gridlines + Bars aligned to exact 0..max height */}
                 <div className="flex items-stretch h-44 relative">
-                  {/* Y-axis Ticks */}
                   <div className="w-11 shrink-0 h-full flex flex-col justify-between text-right pr-2 text-xs text-slate-500 font-medium select-none tabular-nums leading-none">
                     {yTicks.map((tick, idx) => {
                       const label = tick >= 1000000 
@@ -918,9 +886,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                     })}
                   </div>
 
-                  {/* Grid Lines & Bars Container */}
                   <div className="flex-1 h-full relative">
-                    {/* Horizontal Grid lines */}
                     <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
                       {yTicks.map((_, idx) => (
                         <div 
@@ -930,7 +896,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                       ))}
                     </div>
 
-                    {/* 12 Months Bars */}
                     <div 
                       onMouseLeave={() => setHoveredMonthIndex(null)}
                       className="absolute inset-0 flex items-end justify-between px-1.5"
@@ -959,7 +924,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                             aria-label={`${item.month}/${targetYear}: Dự toán PR ${formatVND(item.prVal)}, Cam kết PO ${formatVND(item.poVal)}`}
                             className="flex-1 flex flex-col items-center h-full justify-end relative group cursor-pointer rounded-md hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 transition-colors"
                           >
-                            {/* Floating dark tooltip only when hovered or keyboard-focused */}
                             {hoveredMonthIndex === idx && (item.prVal > 0 || item.poVal > 0) && (
                               <div className={`absolute -top-16 ${tooltipAlign} z-20 flex flex-col items-center pointer-events-none`}>
                                 <div className="bg-slate-900 text-white px-2.5 py-1 rounded-lg shadow-lg text-left whitespace-nowrap space-y-0.5">
@@ -983,9 +947,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                               </div>
                             )}
 
-                            {/* Bars Pair */}
                             <div className="flex items-end gap-1 h-full">
-                              {/* PR Bar */}
                               <div
                                 style={{ height: item.prVal > 0 ? `${Math.max(prHeight, 4)}%` : '0%' }}
                                 className={`w-2.5 sm:w-3 rounded-t-xs transition-[height,background-color] duration-200 ${
@@ -995,7 +957,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                                 }`}
                                 title={`${item.month}/${targetYear} - Dự toán PR: ${formatVND(item.prVal)}`}
                               />
-                              {/* PO Bar */}
                               <div
                                 style={{ height: item.poVal > 0 ? `${Math.max(poHeight, 4)}%` : '0%' }}
                                 className={`w-2.5 sm:w-3 rounded-t-xs transition-[height,background-color] duration-200 ${
@@ -1013,7 +974,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                   </div>
                 </div>
 
-                {/* X-axis Month Labels (separate row below the 0 baseline) */}
                 <div className="flex items-center mt-2">
                   <div className="w-11 shrink-0" />
                   <div className="flex-1 flex items-center justify-between px-1.5">
@@ -1038,13 +998,11 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </div>
           </div>
 
-          {/* Chart Footer Note */}
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 font-medium">
             <span>Tỷ lệ giải ngân PO: <span className="font-semibold text-slate-900 tabular-nums">{disbursementRate}%</span></span>
           </div>
         </div>
 
-        {/* Right Column: Trạng thái yêu cầu mua sắm (PR Status Breakdown) */}
         <div className="lg:col-span-4 bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
@@ -1059,7 +1017,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
               Tổng ngân sách: {formatVND(totalEstimatedBudget)}
             </p>
 
-            {/* 4 Status Rows (clickable to filter PR table below) */}
             <div className="mt-3.5 space-y-1.5">
               {statusGroups.map((group) => (
                 <button
@@ -1072,7 +1029,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                   })}
                   className="w-full text-left p-2 rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-50/80 transition-colors flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
-                  {/* Left: Dot, Title, Sub */}
                   <div className="flex items-start gap-2">
                     <span className={`w-2 h-2 rounded-full ${group.colorDot} shrink-0 mt-1`} />
                     <div>
@@ -1083,7 +1039,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                     </div>
                   </div>
 
-                  {/* Right: Amount & Code chip */}
                   <div className="text-right shrink-0 ml-2">
                     <div className="text-xs font-semibold text-slate-900 tabular-nums">
                       {formatVND(group.sum)}
@@ -1097,7 +1052,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </div>
           </div>
 
-          {/* Footer Action */}
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
             <span className="text-slate-500">Bấm để xem danh sách chi tiết</span>
             <button
@@ -1112,9 +1066,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
         </div>
       </div>
 
-      {/* SECTION D: Department Spend Structure & Top Suppliers */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left Card (~38%): Cơ cấu chi tiêu phòng ban */}
         <div className="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-between gap-4 min-h-[300px]">
           <div>
             <div className="flex items-center justify-between">
@@ -1128,7 +1080,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </p>
           </div>
 
-          {/* Two Mini Stat Blocks */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-100">
               <div 
@@ -1156,9 +1107,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </div>
           </div>
 
-          {/* Donut Chart & Legend Row */}
           <div className="pt-1 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">
-            {/* SVG Donut Chart */}
             <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
               <svg
                 className="w-28 h-28 transform -rotate-90"
@@ -1166,7 +1115,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                 role="img"
                 aria-label="Biểu đồ cơ cấu chi tiêu phòng ban"
               >
-                {/* Background Ring */}
                 <circle
                   cx="50"
                   cy="50"
@@ -1175,7 +1123,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                   strokeWidth="11"
                   fill="transparent"
                 />
-                {/* Active Dynamic Rings */}
                 {deptSpendData.slices.length > 0 ? (
                   deptSpendData.slices.map((slice) => {
                     const isDimmed = hoveredDept !== null && hoveredDept !== slice.fullName;
@@ -1207,7 +1154,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                   />
                 )}
               </svg>
-              {/* Center Text (responds to hovered department slice/row) */}
               {(() => {
                 const activeDept = hoveredDept
                   ? deptSpendData.depts.find((d) => d.fullName === hoveredDept) || deptSpendData.topDept
@@ -1225,7 +1171,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
               })()}
             </div>
 
-            {/* Department Breakdown Legend */}
             <div
               className="w-full sm:flex-1 space-y-1 text-xs max-h-[140px] overflow-y-auto pr-1.5 custom-scrollbar"
               onMouseLeave={() => setHoveredDept(null)}
@@ -1262,7 +1207,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </div>
         </div>
 
-        {/* Right Card (~62%): Nhà cung cấp nhận thầu hàng đầu */}
         <div className="lg:col-span-7 bg-white p-5 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col justify-start gap-4">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
@@ -1277,7 +1221,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </p>
           </div>
 
-          {/* Mobile Supplier Cards (< sm) */}
           <div className="sm:hidden divide-y divide-slate-100">
             {topSuppliers.map((supp) => (
               <div key={supp.id} className="py-2.5 space-y-1.5">
@@ -1310,7 +1253,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             ))}
           </div>
 
-          {/* Desktop Supplier Rankings Table (>= sm) */}
           <div className="hidden sm:block overflow-x-auto max-h-[240px] overflow-y-auto custom-scrollbar">
             <table className="w-full text-left">
               <thead className="sticky top-0 bg-white z-10">
@@ -1324,7 +1266,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
               <tbody className="divide-y divide-slate-100 text-xs">
                 {topSuppliers.map((supp) => (
                   <tr key={supp.id} className="hover:bg-slate-50/60 transition-colors">
-                    {/* Supplier Name & MST */}
                     <td className="py-2.5">
                       <div>
                         <div className={`font-semibold ${supp.active ? 'text-slate-900' : 'text-slate-700'}`}>
@@ -1336,21 +1277,18 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                       </div>
                     </td>
 
-                    {/* PO Count */}
                     <td className="py-2.5 text-center">
                       <span className={`font-medium ${supp.active ? 'text-slate-700' : 'text-slate-500'}`}>
                         {supp.poCount} PO
                       </span>
                     </td>
 
-                    {/* Total Value */}
                     <td className="py-2.5 text-right">
                       <span className={`font-semibold tabular-nums ${supp.active ? 'text-slate-900' : 'text-slate-500 font-medium'}`}>
                         {formatVND(supp.totalVal)}
                       </span>
                     </td>
 
-                    {/* Progress Bar & Percentage */}
                     <td className="py-2.5 pl-4">
                       <div className="space-y-1 w-20">
                         <div className="text-xs font-semibold text-slate-500 tabular-nums">
@@ -1372,14 +1310,11 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
         </div>
       </div>
 
-      {/* SECTION E: Detailed Transactions Table Card */}
       <div
         className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden"
         style={{ viewTransitionName: 'report-transactions-panel' }}
       >
-        {/* Table Toolbar / Controls */}
         <div className="p-3 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          {/* Tabs */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -1411,9 +1346,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
             </button>
           </div>
 
-          {/* Right Tools: Search input */}
           <div className="flex items-center justify-end gap-2.5 w-full lg:w-auto">
-            {/* Search Input */}
             <div className="relative flex-1 sm:flex-none sm:w-64 min-w-[180px]">
               <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1431,7 +1364,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </div>
         </div>
 
-        {/* Status filter banner if clicked from section C */}
         {selectedStatusFilter && activeTab === 'PR' && (
           <div className="px-3 py-1.5 bg-indigo-50/60 border-b border-indigo-100 flex items-center justify-between text-xs text-indigo-900">
             <span>Đang lọc theo trạng thái: <strong>{selectedStatusFilter}</strong></span>
@@ -1448,7 +1380,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           </div>
         )}
 
-        {/* Table Content: Mobile Cards (< md) + Desktop Table (>= md) */}
         {(() => {
           const PAGE_SIZE = 10;
           const activeList = activeTab === 'PO' ? filteredPO : filteredPR;
@@ -1622,7 +1553,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                 )}
               </div>
 
-              {/* Table Pagination Footer */}
               <div className="p-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
                 <div className="text-center sm:text-left tabular-nums">
                   Hiển thị <span className="font-semibold text-slate-700">{totalItems === 0 ? 0 : startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, totalItems)}</span> trên tổng số{' '}

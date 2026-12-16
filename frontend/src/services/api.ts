@@ -17,7 +17,6 @@ api.interceptors.request.use((config) => {
       }
     }
   } catch {
-    // Ignore malformed localStorage payload
   }
   return config;
 });

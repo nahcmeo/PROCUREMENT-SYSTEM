@@ -19,14 +19,12 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
   const [search, setSearch] = useState<string>('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
-  // Modal Category
   const [isCatModalOpen, setIsCatModalOpen] = useState<boolean>(false);
   const [editingCat, setEditingCat] = useState<DanhMucHang | null>(null);
   const [catName, setCatName] = useState<string>('');
   const [catDesc, setCatDesc] = useState<string>('');
   const [deleteConfirmCat, setDeleteConfirmCat] = useState<DanhMucHang | null>(null);
 
-  // Modal Product
   const [isProdModalOpen, setIsProdModalOpen] = useState<boolean>(false);
   const [editingProd, setEditingProd] = useState<SanPham | null>(null);
   const [prodName, setProdName] = useState<string>('');
@@ -67,7 +65,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
     setTimeout(() => setBanner(null), 4500);
   };
 
-  // Filter products
   const filteredProducts = useMemo(() => {
     return products.filter(p => {
       const q = search.trim().toLowerCase();
@@ -81,7 +78,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
     });
   }, [products, search, filterCategory]);
 
-  // Filter categories
   const filteredCategories = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return categories;
@@ -91,7 +87,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
     );
   }, [categories, search]);
 
-  // Save Category
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catName.trim()) {
@@ -124,7 +119,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
     }
   };
 
-  // Save Product
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!prodName.trim()) {
@@ -189,7 +183,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
       {banner && (
         <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -207,7 +200,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Danh mục hàng & Sản phẩm</h1>
@@ -250,7 +242,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex border-b border-slate-200">
         <button
           onClick={() => setActiveTab('products')}
@@ -277,10 +268,8 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </button>
       </div>
 
-      {/* Content for Products Tab */}
       {activeTab === 'products' && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden space-y-0">
-          {/* Filter Bar */}
           <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap gap-3 items-center justify-between">
             <div className="relative flex-1 min-w-[240px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -307,7 +296,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
             </div>
           </div>
 
-          {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-slate-500 font-medium text-xs border-b border-slate-200">
@@ -379,7 +367,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       )}
 
-      {/* Content for Categories Tab */}
       {activeTab === 'categories' && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden space-y-0">
           <div className="overflow-x-auto">
@@ -445,7 +432,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       )}
 
-      {/* Modal: Thêm / Sửa Danh mục */}
       {isCatModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">
@@ -513,7 +499,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       )}
 
-      {/* Modal: Thêm / Sửa Sản phẩm */}
       {isProdModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">
@@ -598,7 +583,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       )}
 
-      {/* Delete Confirmation Category */}
       {deleteConfirmCat && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">
@@ -631,7 +615,6 @@ export const CategoriesProductsPage: React.FC<CategoriesProductsPageProps> = ({ 
         </div>
       )}
 
-      {/* Delete Confirmation Product */}
       {deleteConfirmProd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">

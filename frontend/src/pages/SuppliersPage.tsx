@@ -15,13 +15,11 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
 
-  // Modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingSupplier, setEditingSupplier] = useState<NhaCungCap | null>(null);
   const [deleteConfirmSupplier, setDeleteConfirmSupplier] = useState<NhaCungCap | null>(null);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; title: string; desc?: string } | null>(null);
 
-  // Form
   const [formData, setFormData] = useState({
     tenNhaCungCap: '',
     maSoThue: '',
@@ -167,7 +165,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -185,7 +182,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Hồ sơ nhà cung cấp</h1>
@@ -200,9 +196,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
         </button>
       </div>
 
-      {/* Table Card */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Search */}
         <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <div className="relative w-full max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -219,7 +213,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
           </div>
         </div>
 
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-500 font-medium text-xs border-b border-slate-200">
@@ -300,7 +293,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
         </div>
       </div>
 
-      {/* Modal: Thêm / Sửa nhà cung cấp */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
@@ -412,7 +404,6 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirmSupplier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">

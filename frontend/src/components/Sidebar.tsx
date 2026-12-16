@@ -130,9 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside 
       className={`${collapsed ? 'w-16' : 'w-64'} bg-white border-r border-slate-200 h-screen fixed left-0 top-0 flex flex-col justify-between z-30 select-none transition-all duration-200`}
     >
-      {/* KHỐI TRÊN: LOGO & MENU */}
       <div className="flex-1 flex flex-col min-h-0">
-        {/* LOGO & COLLAPSE TOGGLE */}
         <div className={`h-16 ${collapsed ? 'px-3 justify-center' : 'px-5 justify-between'} flex items-center border-b border-slate-100 shrink-0`}>
           <NavLink to="/" className="focus:outline-none flex items-center">
             <SourcifyLogo size="md" showText={!collapsed} />
@@ -149,7 +147,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* MENU ITEMS BY SECTION */}
         <nav className="px-3 pt-3 pb-4 space-y-4 overflow-y-auto flex-1">
           {navSections.map((sec, secIdx) => {
             const visibleItems = sec.items.filter(item => 
@@ -159,7 +156,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             return (
               <div key={sec.title} className="space-y-1">
-                {/* SECTION HEADER */}
                 {!collapsed ? (
                   <div className="px-3 pt-1 pb-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     {sec.title}
@@ -168,7 +164,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="h-px bg-slate-100 my-2 mx-1" />
                 ) : null}
 
-                {/* ITEMS */}
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
                   const isQuoteCompareActive =
@@ -197,7 +192,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* KHỐI DƯỚI: NÚT ĐĂNG XUẤT */}
       <div className="border-t border-slate-200 p-2.5 space-y-1 shrink-0 bg-white">
         {onToggleCollapse && collapsed && (
           <button

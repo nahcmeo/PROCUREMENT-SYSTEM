@@ -75,7 +75,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelO
       label = labelOverride || (status === 'DA_HUY' ? 'Đã hủy' : 'Từ chối duyệt');
       break;
 
-    // PO Statuses
     case 'MOI_TAO':
       bg = 'bg-[#F8FAFC]';
       text = 'text-[#475569]';
@@ -100,7 +99,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, amount, labelO
       label = labelOverride || 'Đang giao hàng';
       break;
 
-    // Active / Locked
     case 'HOAT_DONG':
     case 'ACTIVE':
     case 'true':

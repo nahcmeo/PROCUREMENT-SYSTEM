@@ -1,6 +1,3 @@
-/**
- * Formats a Purchase Request code uniformly across all modules as PR-YYYYMMDD-NNN.
- */
 export function formatPRCode(pr?: { maYeuCau?: number; ngayTao?: string } | null): string {
   if (!pr || !pr.maYeuCau) return '-';
   const idStr = String(pr.maYeuCau).padStart(3, '0');

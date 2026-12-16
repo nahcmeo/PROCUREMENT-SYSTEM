@@ -31,7 +31,6 @@ public class NguoiDungController {
     @Autowired
     private NhatKyPheDuyetRepository nhatKyPheDuyetRepository;
 
-    // 1. Danh sách người dùng (tìm kiếm & lọc)
     @GetMapping
     public ResponseEntity<List<NguoiDung>> getAll(
             @RequestParam(required = false) String search,
@@ -64,7 +63,6 @@ public class NguoiDungController {
         return ResponseEntity.ok(list);
     }
 
-    // 2. Chi tiết người dùng
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         Optional<NguoiDung> opt = nguoiDungRepository.findById(id);
@@ -72,7 +70,6 @@ public class NguoiDungController {
         return ResponseEntity.ok(opt.get());
     }
 
-    // 3. Thêm mới tài khoản
     @PostMapping
     public ResponseEntity<?> create(@RequestBody Map<String, Object> req) {
         String tenDangNhap = (String) req.get("tenDangNhap");
@@ -92,7 +89,6 @@ public class NguoiDungController {
             return ResponseEntity.badRequest().body("Tên đăng nhập đã tồn tại");
         }
 
-        // Validate email và số điện thoại
         if (email != null && !email.trim().isEmpty() && !email.matches("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$")) {
             return ResponseEntity.badRequest().body("Định dạng email không hợp lệ");
         }
@@ -109,7 +105,6 @@ public class NguoiDungController {
         user.setPhongBan(phongBan != null ? phongBan.trim() : "Phòng Mua Sắm");
         user.setTrangThai(true);
 
-        // Gán vai trò
         Set<VaiTro> roles = new HashSet<>();
         if (req.containsKey("maVaiTroList")) {
             List<String> roleCodes = (List<String>) req.get("maVaiTroList");
@@ -126,7 +121,6 @@ public class NguoiDungController {
         }
 
         if (roles.isEmpty()) {
-            // Mặc định nhân viên yêu cầu nếu chưa chọn
             vaiTroRepository.findById("NHAN_VIEN_YEU_CAU").ifPresent(roles::add);
         }
         user.setVaiTros(roles);
@@ -134,7 +128,6 @@ public class NguoiDungController {
         return ResponseEntity.ok(nguoiDungRepository.save(user));
     }
 
-    // 4. Sửa thông tin tài khoản
     @PutMapping("/{id}")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Map<String, Object> req) {
         Optional<NguoiDung> opt = nguoiDungRepository.findById(id);
@@ -180,7 +173,6 @@ public class NguoiDungController {
         return ResponseEntity.ok(nguoiDungRepository.save(user));
     }
 
-    // 5. Gán vai trò (Phân quyền)
     @PutMapping("/{id}/vai-tro")
     public ResponseEntity<?> assignRoles(@PathVariable Long id, @RequestBody Map<String, Object> req) {
         Optional<NguoiDung> opt = nguoiDungRepository.findById(id);
@@ -193,7 +185,6 @@ public class NguoiDungController {
             return ResponseEntity.badRequest().body("Vui lòng lựa chọn ít nhất một vai trò cho người dùng");
         }
 
-        // Kiểm tra nếu đang gỡ quyền ADMIN của ADMIN cuối cùng
         boolean currentlyAdmin = user.getVaiTros().stream().anyMatch(v -> "ADMIN".equalsIgnoreCase(v.getMaVaiTro()));
         boolean willBeAdmin = roleCodes.stream().anyMatch(c -> "ADMIN".equalsIgnoreCase(c));
         if (currentlyAdmin && !willBeAdmin) {
@@ -212,7 +203,6 @@ public class NguoiDungController {
         return ResponseEntity.ok(nguoiDungRepository.save(user));
     }
 
-    // 6. Khóa / Mở khóa tài khoản
     @PutMapping("/{id}/trang-thai")
     public ResponseEntity<?> toggleStatus(@PathVariable Long id) {
         Optional<NguoiDung> opt = nguoiDungRepository.findById(id);
@@ -221,7 +211,6 @@ public class NguoiDungController {
         NguoiDung user = opt.get();
         boolean newStatus = !Boolean.TRUE.equals(user.getTrangThai());
 
-        // Chặn khóa admin cuối cùng
         if (!newStatus) {
             boolean isAdmin = user.getVaiTros().stream().anyMatch(v -> "ADMIN".equalsIgnoreCase(v.getMaVaiTro()));
             if (isAdmin) {
@@ -236,7 +225,6 @@ public class NguoiDungController {
         return ResponseEntity.ok(nguoiDungRepository.save(user));
     }
 
-    // 7. Xóa tài khoản
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         Optional<NguoiDung> opt = nguoiDungRepository.findById(id);
@@ -244,7 +232,6 @@ public class NguoiDungController {
 
         NguoiDung user = opt.get();
 
-        // Chặn xóa admin cuối cùng
         boolean isAdmin = user.getVaiTros().stream().anyMatch(v -> "ADMIN".equalsIgnoreCase(v.getMaVaiTro()));
         if (isAdmin) {
             long activeAdmins = nguoiDungRepository.countByVaiTros_MaVaiTroAndTrangThaiTrue("ADMIN");
@@ -253,7 +240,6 @@ public class NguoiDungController {
             }
         }
 
-        // Chặn xóa tài khoản đã có dữ liệu nghiệp vụ
         boolean hasPR = yeuCauMuaSamRepository.findAll().stream().anyMatch(pr -> pr.getNguoiYeuCau() != null && pr.getNguoiYeuCau().getMaNguoiDung().equals(id));
         boolean hasPO = donMuaHangRepository.findAll().stream().anyMatch(po -> po.getNguoiLapDon() != null && po.getNguoiLapDon().getMaNguoiDung().equals(id));
         boolean hasQuote = baoGiaRepository.findAll().stream().anyMatch(bg -> bg.getNguoiNhap() != null && bg.getNguoiNhap().getMaNguoiDung().equals(id));
@@ -267,7 +253,6 @@ public class NguoiDungController {
         return ResponseEntity.ok("Xóa tài khoản thành công");
     }
 
-    // 8. Lấy toàn bộ danh sách vai trò hệ thống
     @GetMapping("/vai-tro")
     public ResponseEntity<List<VaiTro>> getAllRoles() {
         return ResponseEntity.ok(vaiTroRepository.findAll());

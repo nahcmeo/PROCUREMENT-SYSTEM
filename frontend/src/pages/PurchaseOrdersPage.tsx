@@ -27,7 +27,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
   const [search, setSearch] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
-  // Modal / Detail state
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [selectedEligiblePrId, setSelectedEligiblePrId] = useState<number | ''>('');
   const [selectedOrder, setSelectedOrder] = useState<DonMuaHang | null>(null);
@@ -97,7 +96,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     }
   };
 
-  // KPI Stats (loại trừ đơn Đã hủy khỏi cam kết chi & minh bạch từng nhóm trạng thái)
   const stats = useMemo(() => {
     const draft = orders.filter(o => o.trangThai === 'MOI_TAO').length;
     const delivering = orders.filter(o => o.trangThai === 'DANG_GIAO_HANG' || o.trangThai === 'DA_GUI_NCC').length;
@@ -110,7 +108,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     return { total: orders.length, activeCount, draft, delivering, completed, cancelled, totalValue };
   }, [orders]);
 
-  // Filtered
   const filteredOrders = useMemo(() => {
     return orders.filter(o => {
       const q = search.trim().toLowerCase();
@@ -124,7 +121,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     });
   }, [orders, search, filterStatus]);
 
-  // Create PO
   const handleCreatePO = async () => {
     if (!selectedEligiblePrId) {
       setFormError('Vui lòng chọn phiếu yêu cầu mua sắm đã có nhà cung cấp trúng thầu.');
@@ -149,7 +145,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     }
   };
 
-  // Open Receiving Modal
   const handleOpenReceiving = (order: DonMuaHang) => {
     setSelectedOrder(order);
     setNewStatus(order.trangThai);
@@ -169,13 +164,11 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     setIsReceivingModalOpen(true);
   };
 
-  // Quick fill all received
   const handleFillAllReceived = () => {
     setReceivingItems(prev => prev.map(it => ({ ...it, soLuongThucNhan: it.soLuongMua })));
     setNewStatus('DA_NHAN_DU');
   };
 
-  // Save receiving status
   const handleSaveReceiving = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
@@ -209,7 +202,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     }
   };
 
-  // Quick send draft PO to supplier (MOI_TAO -> DA_GUI_NCC)
   const handleSendToSupplier = async (order: DonMuaHang) => {
     try {
       await api.put(`/don-mua-hang/${order.maDonHang}/trang-thai`, {
@@ -222,7 +214,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
     }
   };
 
-  // Delete PO
   const handleDeletePO = async () => {
     if (!deleteConfirmOrder) return;
     try {
@@ -238,7 +229,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
 
   return (
     <div className="space-y-6">
-      {/* Toast Banner */}
       {banner && (
         <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -256,7 +246,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         </div>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">Đơn mua hàng & Nghiệm thu</h1>
@@ -276,7 +265,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         </button>
       </div>
 
-      {/* KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
           <div className="text-xs font-medium text-slate-600">Đơn hàng hiệu lực</div>
@@ -302,9 +290,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         </div>
       </div>
 
-      {/* Table Card */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Filter bar */}
         <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap gap-3 items-center justify-between">
           <div className="relative flex-1 min-w-[240px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -333,7 +319,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
           </div>
         </div>
 
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1000px] text-left text-sm whitespace-nowrap">
             <thead className="bg-slate-50 text-slate-500 font-medium text-xs border-b border-slate-200">
@@ -401,7 +386,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5 justify-end">
-                          {/* MOI_TAO: Gửi NCC + Xóa (không cho Nghiệm thu khi chưa giao) */}
                           {isDraft && (
                             <>
                               <button
@@ -425,7 +409,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                             </>
                           )}
 
-                          {/* DA_GUI_NCC / DANG_GIAO_HANG: Mở Nghiệm thu */}
                           {canReceive && (
                             <button
                               type="button"
@@ -437,7 +420,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                             </button>
                           )}
 
-                          {/* DA_NHAN_DU: Xem nghiệm thu + Đánh giá NCC có nhãn rõ ràng */}
                           {isFinished && (
                             <>
                               <button
@@ -470,7 +452,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                             </>
                           )}
 
-                          {/* DA_HUY: Chỉ xem chi tiết, không có nút Nghiệm thu */}
                           {isCancelled && (
                             <button
                               type="button"
@@ -493,7 +474,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         </div>
       </div>
 
-      {/* Modal: Lập đơn hàng PO mới từ PR */}
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">
@@ -574,7 +554,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         </div>
       )}
 
-      {/* Modal: Theo dõi & Nghiệm thu nhận hàng (UC 3.3.14) */}
       {isReceivingModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
@@ -600,7 +579,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                 </div>
               )}
 
-              {/* Status Selector */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -642,7 +620,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                 )}
               </div>
 
-              {/* Receiving Items Table */}
               <div className="border border-slate-200 rounded-xl overflow-hidden mt-4">
                 <div className="bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 border-b border-slate-200 flex justify-between items-center">
                   <span>Chi tiết hàng hóa đơn hàng</span>
@@ -718,7 +695,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirmOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">

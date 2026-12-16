@@ -31,7 +31,6 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen bg-background-canvas flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-surface-default rounded-2xl shadow-sm border border-border-default overflow-hidden">
         
-        {/* HEADER: LOGO TRÁI + TÊN THƯƠNG HIỆU PHẢI */}
         <div className="p-8 text-center border-b border-border-default bg-surface-default">
           <div className="flex justify-center mb-2">
             <SourcifyLogo size="lg" />
@@ -41,7 +40,6 @@ export const LoginPage: React.FC = () => {
           </p>
         </div>
 
-        {/* FORM ĐĂNG NHẬP CHUẨN DESIGN SYSTEM */}
         <div className="p-6">
           {error && (
             <div className="mb-4 p-3 bg-status-rejected-background border border-red-200 rounded-lg text-xs text-status-rejected-text flex items-center gap-2">
@@ -85,7 +83,6 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
-            {/* NÚT ĐĂNG NHẬP */}
             <button
               type="submit"
               disabled={loading}
@@ -97,7 +94,6 @@ export const LoginPage: React.FC = () => {
 
         </div>
 
-        {/* FOOTER */}
         <div className="py-3 px-6 bg-slate-50 border-t border-slate-200 text-center text-xs text-slate-500">
           Sourcify - Hệ thống Quản lý Mua sắm Nội bộ © 2026
         </div>
