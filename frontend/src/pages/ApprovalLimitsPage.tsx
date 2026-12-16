@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, Pencil, CheckCircle2, AlertTriangle, X, Plus, Trash2
+  ShieldCheck, CheckCircle2, AlertTriangle, X, Plus, Trash2
 } from 'lucide-react';
 import api from '../services/api';
 import { HanMucPheDuyet } from '../types';
@@ -207,35 +207,19 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
 
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
-                      isDirector ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                    }`}>
-                      {isDirector ? 'Ban Giám Đốc (Toàn công ty)' : (hm.phongBan || 'Trưởng phòng (Mặc định)')}
-                    </span>
-                    <div className="flex items-center gap-1.5">
+                    <h3 className="text-lg font-semibold text-slate-900">
+                      {isDirector ? 'Giám đốc' : `Trưởng phòng${hm.phongBan ? ` - ${hm.phongBan}` : ' (Mặc định)'}`}
+                    </h3>
+                    {!isDirector && hm.phongBan && (
                       <button
-                        onClick={() => handleOpenEdit(hm)}
-                        className="px-2.5 py-1 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 rounded-lg text-xs font-medium transition cursor-pointer inline-flex items-center gap-1.5"
-                        title="Chỉnh sửa hạn mức"
+                        onClick={() => handleDelete(hm)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition cursor-pointer"
+                        title="Xóa hạn mức phòng ban này"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
-                        <span>Chỉnh sửa</span>
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      {!isDirector && hm.phongBan && (
-                        <button
-                          onClick={() => handleDelete(hm)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition cursor-pointer"
-                          title="Xóa hạn mức phòng ban này"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
-
-                  <h3 className="text-lg font-semibold text-slate-900 mt-3">
-                    {isDirector ? 'Giám đốc' : `Trưởng phòng${hm.phongBan ? ` - ${hm.phongBan}` : ' (Mặc định)'}`}
-                  </h3>
 
                   <div className="mt-5 bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3">
                     {isDirector ? (
