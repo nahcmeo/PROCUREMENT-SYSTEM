@@ -401,7 +401,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
         <div
           role="status"
           aria-live="polite"
-          className={`p-4 rounded-lg border flex items-start gap-3 shadow-md animate-operate-toast ${
+          className={`fixed top-5 right-5 z-50 max-w-md w-[calc(100%-2.5rem)] sm:w-full p-4 rounded-xl border flex items-start gap-3 shadow-lg animate-operate-toast ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : banner.type === 'error'

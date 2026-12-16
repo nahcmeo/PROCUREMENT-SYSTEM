@@ -166,7 +166,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({ onBreadcrumbChange
   return (
     <div className="space-y-6">
       {banner && (
-        <div className={`p-4 rounded-xl border flex items-center justify-between shadow-xs ${
+        <div className={`fixed top-5 right-5 z-50 max-w-md w-[calc(100%-2.5rem)] sm:w-full p-4 rounded-xl border flex items-center justify-between shadow-lg ${
           banner.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
         }`}>
           <div className="flex items-center gap-3">

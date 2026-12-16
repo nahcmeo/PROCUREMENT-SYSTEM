@@ -222,7 +222,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
       {banner && (
         <div
           role="status"
-          className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
+          className={`fixed top-5 right-5 z-50 max-w-md w-[calc(100%-2.5rem)] sm:w-full p-4 rounded-xl border flex items-center justify-between gap-3 shadow-lg ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
