@@ -408,14 +408,6 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                                 <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
                                 {prIdsWithPO.has(currentPR?.maYeuCau ?? -1) ? 'Đã chọn' : 'Đang chọn'}
                               </span>
-                            ) : isLowest ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs leading-4 font-medium bg-emerald-50 border border-emerald-200 text-emerald-700">
-                                Giá tốt nhất
-                              </span>
-                            ) : isHighestRated ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs leading-4 font-medium bg-amber-50 border border-amber-200 text-amber-700">
-                                Đánh giá cao nhất
-                              </span>
                             ) : null}
                           </div>
 
