@@ -627,13 +627,14 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                           <span>
                             {item.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'} - <span className="tabular-nums text-slate-500">NV0{item.nguoiYeuCau?.maNguoiDung ? String(item.nguoiYeuCau.maNguoiDung).padStart(2, '0') : '01'}</span>
                           </span>
-                          <div className="text-right shrink-0">
+                          <div className="flex flex-col items-end shrink-0">
                             <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                               {formatMoney(item.tongTienDuKien)}
                             </span>
                             {isOverLimit && (
-                              <span className="text-xs text-amber-700 block font-medium">
-                                Vượt hạn mức
+                              <span className="inline-flex items-center gap-1 text-amber-700 text-xs mt-1 font-medium whitespace-nowrap">
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                <span>Vượt hạn mức</span>
                               </span>
                             )}
                           </div>
@@ -728,14 +729,17 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                             </td>
 
                             <td className="py-4 px-6 align-middle text-right">
-                              <span className="font-semibold text-slate-900 text-sm tabular-nums whitespace-nowrap">
-                                {formatNumberOnly(item.tongTienDuKien)}
-                              </span>
-                              {isOverLimit && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-xs mt-1 font-medium whitespace-nowrap">
-                                  Vượt hạn mức
+                              <div className="flex flex-col items-end">
+                                <span className="font-semibold text-slate-900 text-sm tabular-nums whitespace-nowrap">
+                                  {formatNumberOnly(item.tongTienDuKien)}
                                 </span>
-                              )}
+                                {isOverLimit && (
+                                  <span className="inline-flex items-center gap-1 text-amber-700 text-xs mt-1 font-medium whitespace-nowrap">
+                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Vượt hạn mức</span>
+                                  </span>
+                                )}
+                              </div>
                             </td>
 
                             <td className="py-4 px-6 align-middle">
