@@ -759,7 +759,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                               <button
                                 type="button"
                                 onClick={() => handleOpenDetail(item)}
-                                className="text-xs font-medium text-[#4F46E5] hover:text-[#4338CA] hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center whitespace-nowrap transition-colors"
+                                className="text-xs font-medium text-[#4F46E5] hover:text-[#4338CA] hover:bg-indigo-50 px-2.5 py-1.5 -mr-2.5 rounded-lg cursor-pointer inline-flex items-center whitespace-nowrap transition-colors"
                               >
                                 <span>Xem chi tiết</span>
                               </button>
