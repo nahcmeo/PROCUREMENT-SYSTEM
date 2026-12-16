@@ -240,8 +240,7 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Mã hạn mức: #{hm.maHanMuc}</span>
+                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end">
                   <button
                     onClick={() => handleOpenEdit(hm)}
                     className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer inline-flex items-center gap-1"
