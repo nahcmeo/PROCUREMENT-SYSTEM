@@ -54,7 +54,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               {currentUser.hoVaTen}
             </span>
             <span className="text-xs text-slate-500 mt-0.5">
-              {userCode}{currentUser.phongBan ? ` · ${currentUser.phongBan}` : ''} ({roleName})
+              {userCode}{currentUser.phongBan ? ` - ${currentUser.phongBan}` : ''} ({roleName})
             </span>
           </div>
 

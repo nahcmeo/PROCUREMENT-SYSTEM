@@ -1613,7 +1613,7 @@ export const PurchaseRequestsPage: React.FC<PurchaseRequestsPageProps> = ({ onBr
                         <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
                           <span className="truncate">
                             {isOnlyRequester
-                              ? `${step?.step} · ${step?.handler}`
+                              ? `${step?.step} - ${step?.handler}`
                               : `${item.nguoiYeuCau?.hoVaTen || 'Người dùng'} (NV00${item.nguoiYeuCau?.maNguoiDung || 1})`}
                           </span>
                           <span className="font-bold text-slate-900 tabular-nums shrink-0 ml-2">

@@ -305,7 +305,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                     Người tạo: <strong className="font-medium text-slate-900">{currentPR.nguoiYeuCau?.hoVaTen || '-'}</strong>
                     {currentPR.nguoiYeuCau?.phongBan ? ` (${currentPR.nguoiYeuCau.phongBan})` : ''}
                   </span>
-                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <span className="text-slate-300" aria-hidden="true">-</span>
                   <span className="tabular-nums">
                     Ngày tạo: <strong className="font-medium text-slate-900">{new Date(currentPR.ngayTao).toLocaleDateString('vi-VN')}</strong>
                   </span>

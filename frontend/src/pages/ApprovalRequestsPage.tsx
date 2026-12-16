@@ -625,7 +625,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
 
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-slate-600 pl-6">
                           <span>
-                            {item.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'} · <span className="tabular-nums text-slate-500">NV0{item.nguoiYeuCau?.maNguoiDung ? String(item.nguoiYeuCau.maNguoiDung).padStart(2, '0') : '01'}</span>
+                            {item.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'} - <span className="tabular-nums text-slate-500">NV0{item.nguoiYeuCau?.maNguoiDung ? String(item.nguoiYeuCau.maNguoiDung).padStart(2, '0') : '01'}</span>
                           </span>
                           <div className="text-right shrink-0">
                             <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
@@ -945,7 +945,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                 {selectedPR.tieuDe || 'Chưa có tiêu đề'}
               </h1>
               <p className="text-xs text-slate-600 mt-1 tabular-nums">
-                Ngày tạo: {formatDate(selectedPR.ngayTao)} · Người lập: {selectedPR.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'}
+                Ngày tạo: {formatDate(selectedPR.ngayTao)} - Người lập: {selectedPR.nguoiYeuCau?.hoVaTen || 'Phùng Bảo Trường'}
               </p>
             </div>
 

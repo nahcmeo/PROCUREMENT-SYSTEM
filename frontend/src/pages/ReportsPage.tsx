@@ -1410,7 +1410,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                         </div>
                         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                           <span className="truncate">
-                            {po.yeuCauMuaSam?.nguoiYeuCau?.phongBan || po.phongBan || '-'} · {po.ngayDatHang ? new Date(po.ngayDatHang).toLocaleDateString('vi-VN') : '-'}
+                            {po.yeuCauMuaSam?.nguoiYeuCau?.phongBan || po.phongBan || '-'} - {po.ngayDatHang ? new Date(po.ngayDatHang).toLocaleDateString('vi-VN') : '-'}
                           </span>
                           <span className="font-bold tabular-nums text-slate-900 whitespace-nowrap shrink-0">
                             {formatVND(po.tongTien)}
@@ -1433,7 +1433,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
                         </div>
                         <div className="font-medium text-slate-800">{pr.tieuDe}</div>
                         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                          <span className="truncate">{pr.nguoiYeuCau?.hoVaTen} · {pr.nguoiYeuCau?.phongBan || '-'}</span>
+                          <span className="truncate">{pr.nguoiYeuCau?.hoVaTen} - {pr.nguoiYeuCau?.phongBan || '-'}</span>
                           <span className="font-bold tabular-nums text-slate-900 whitespace-nowrap shrink-0">{formatVND(pr.tongTienDuKien)}</span>
                         </div>
                       </div>

@@ -398,7 +398,7 @@ export const SupplierRankingsPage: React.FC<SupplierRankingsPageProps> = ({ onBr
                     <span className={idx === 0 ? 'text-indigo-600 font-bold' : 'text-slate-700 font-bold'}>
                       Hạng {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <span className="text-slate-300">·</span>
+                    <span className="text-slate-300">-</span>
                     <span className={tier.text}>
                       {tier.label}
                     </span>

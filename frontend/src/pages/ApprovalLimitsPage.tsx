@@ -234,7 +234,7 @@ export const ApprovalLimitsPage: React.FC<ApprovalLimitsPageProps> = ({ onBreadc
                   </div>
 
                   <h3 className="text-lg font-semibold text-slate-900 mt-3">
-                    {isDirector ? 'Giám đốc' : `Trưởng phòng${hm.phongBan ? ` · ${hm.phongBan}` : ' (Mặc định)'}`}
+                    {isDirector ? 'Giám đốc' : `Trưởng phòng${hm.phongBan ? ` - ${hm.phongBan}` : ' (Mặc định)'}`}
                   </h3>
 
                   <div className="mt-5 bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3">

@@ -524,7 +524,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                             : 'Chưa có báo giá'}
                         </span>
                       </span>
-                      <span className="text-slate-300 px-2" aria-hidden="true">·</span>
+                      <span className="text-slate-300 px-2" aria-hidden="true">-</span>
                       <span>
                         Dự toán:{' '}
                         <strong className="font-semibold text-slate-900 tabular-nums">
@@ -533,7 +533,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                       </span>
                       {pr.nguoiYeuCau?.phongBan && (
                         <>
-                          <span className="text-slate-300 px-2" aria-hidden="true">·</span>
+                          <span className="text-slate-300 px-2" aria-hidden="true">-</span>
                           <span>
                             Phòng ban:{' '}
                             <strong className="font-medium text-slate-900">
