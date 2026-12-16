@@ -63,7 +63,6 @@ export const LoginPage: React.FC = () => {
                   type="text"
                   value={tenDangNhap}
                   onChange={(e) => setTenDangNhap(e.target.value)}
-                  placeholder="Tên đăng nhập (ví dụ: admin)"
                   className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] transition text-slate-900 placeholder:text-slate-500"
                 />
               </div>
@@ -81,7 +80,6 @@ export const LoginPage: React.FC = () => {
                   type="password"
                   value={matKhau}
                   onChange={(e) => setMatKhau(e.target.value)}
-                  placeholder="Mật khẩu mặc định: 123456"
                   className="w-full h-10 pl-9 pr-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] transition text-slate-900 placeholder:text-slate-500"
                 />
               </div>

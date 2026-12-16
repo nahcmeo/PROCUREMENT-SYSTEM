@@ -43,6 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { currentUser, logout } = useAuth();
   const location = useLocation();
+  const [confirmLogout, setConfirmLogout] = React.useState(false);
   const userRoles = currentUser?.vaiTros?.map(v => v.maVaiTro) || [];
   const isOnlyRequester = userRoles.includes('NHAN_VIEN_YEU_CAU') && 
     !userRoles.some(r => ['TRUONG_PHONG', 'GIAM_DOC', 'ADMIN', 'NHAN_VIEN_MUA_HANG'].includes(r));
@@ -211,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <button
           type="button"
-          onClick={logout}
+          onClick={() => setConfirmLogout(true)}
           title={collapsed ? 'Đăng xuất' : undefined}
           className={`w-full flex items-center ${collapsed ? 'justify-center p-2' : 'gap-2.5 px-3 py-2 text-left'} text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer`}
         >
@@ -219,6 +220,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {!collapsed && <span>Đăng xuất</span>}
         </button>
       </div>
+
+      {confirmLogout && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white w-full max-w-sm rounded-xl border border-slate-200 shadow-[0_8px_24px_rgba(0,0,0,0.06)] p-6">
+            <h3 className="text-base font-semibold text-slate-900">Đăng xuất</h3>
+            <p className="text-sm text-slate-600 mt-2">Bạn có chắc chắn muốn đăng xuất?</p>
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(false)}
+                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmLogout(false);
+                  logout();
+                }}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+              >
+                Đăng xuất
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 };

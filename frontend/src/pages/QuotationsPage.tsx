@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileSpreadsheet, Plus, Search, Pencil, Trash2, X, CheckCircle2,
-  AlertTriangle, Check, ChevronDown, ChevronUp, ArrowRight
+  AlertTriangle, ChevronDown, ChevronUp, ArrowRight
 } from 'lucide-react';
 import api from '../services/api';
 import { BaoGia, NhaCungCap, YeuCauMuaSam, SanPham } from '../types';
@@ -332,35 +332,35 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Toast Banner */}
       {banner && (
         <div
           role="status"
-          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
+          className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {banner.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" strokeWidth={1.5} />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" strokeWidth={1.5} />
             )}
             <div>
               <div className="font-semibold text-sm">{banner.title}</div>
-              {banner.desc && <div className="text-xs opacity-90 mt-0.5">{banner.desc}</div>}
+              {banner.desc && <div className="text-xs opacity-90 mt-1">{banner.desc}</div>}
             </div>
           </div>
           <button
             type="button"
             aria-label="Đóng thông báo"
             onClick={() => setBanner(null)}
-            className="p-1 hover:bg-black/5 rounded cursor-pointer"
+            className="p-1 hover:bg-black/5 rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       )}
@@ -368,18 +368,18 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-bold text-[#111827] tracking-[-0.6px] leading-[32px]">
+          <h1 className="text-2xl font-semibold text-slate-900 leading-8">
             Yêu cầu báo giá
           </h1>
-          <p className="text-[14px] text-[#64748b] leading-[20px] mt-1">
+          <p className="text-sm text-slate-600 leading-5 mt-1">
             Quản lý báo giá theo từng phiếu mua sắm để dễ đối chiếu và chọn nhà cung cấp
           </p>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <div className="inline-flex flex-wrap items-center bg-[#e2e8f0]/70 p-1 rounded-[12px] self-start max-w-full">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl self-start max-w-full">
           {[
             { id: 'all' as FilterTab, label: 'Tất cả', count: tabCounts.all },
             { id: 'pending' as FilterTab, label: 'Chờ lập PO', count: tabCounts.pending },
@@ -391,17 +391,15 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-[8px] text-[14px] leading-[20px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-sm leading-5 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30 ${
                   isActive
-                    ? 'bg-white text-[#4f46e5] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] font-semibold'
-                    : 'text-[#475569] hover:text-[#111827] font-medium'
+                    ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.05)] font-semibold'
+                    : 'text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className={`text-[12px] leading-[16px] tabular-nums ${
-                  isActive
-                    ? 'bg-[#eef2ff] text-[#4f46e5] font-semibold px-1.5 rounded-[4px]'
-                    : 'text-[#94a3b8] font-medium'
+                <span className={`text-xs leading-4 tabular-nums ${
+                  isActive ? 'text-indigo-600 font-semibold' : 'text-slate-500 font-normal'
                 }`}>
                   {tab.count}
                 </span>
@@ -410,15 +408,15 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
           })}
         </div>
 
-        <div className="relative w-full sm:w-[320px]">
-          <Search className="w-4 h-4 text-[#94a3b8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
           <input
             type="text"
             aria-label="Tìm theo mã phiếu, tên phiếu hoặc nhà cung cấp"
             placeholder="Tìm mã PR, tên phiếu, NCC"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-[41px] pr-8 py-2.5 bg-white border border-[#e2e8f0] rounded-[12px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] text-[14px] text-[#111827] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4f46e5]"
+            className="w-full h-10 pl-10 pr-8 bg-white border border-slate-200 rounded-lg shadow-[0_1px_2px_rgba(0,0,0,0.05)] text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
           />
           {search && (
             <button
@@ -427,7 +425,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
               onClick={() => setSearch('')}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           )}
         </div>
@@ -439,7 +437,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
           {[1, 2].map(i => (
             <div key={i} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="h-5 w-64 bg-slate-200 rounded" />
+                <div className="h-5 w-64 bg-slate-200/70 rounded-lg" />
                 <div className="h-8 w-32 bg-slate-100 rounded-lg" />
               </div>
               <div className="h-12 bg-slate-100 rounded-lg" />
@@ -448,23 +446,23 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
           ))}
         </div>
       ) : filteredGroups.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 py-14 px-6 text-center">
+        <div className="bg-white rounded-xl border border-slate-200 py-12 px-6 text-center">
           <div className="max-w-md mx-auto flex flex-col items-center">
-            <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-3">
-              <FileSpreadsheet className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 mb-3">
+              <FileSpreadsheet className="w-5 h-5" strokeWidth={1.5} />
             </div>
             {prGroups.length === 0 ? (
               <>
                 <h2 className="text-base font-semibold text-slate-900">Chưa có phiếu yêu cầu nào cần báo giá</h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  Khi có phiếu yêu cầu mua sắm được duyệt, bạn có thể nhập báo giá từ các nhà cung cấp tại đây.
+                  Khi có phiếu yêu cầu mua sắm được duyệt, bạn có thể nhập báo giá từ các nhà cung cấp tại đây
                 </p>
               </>
             ) : (
               <>
                 <h2 className="text-base font-semibold text-slate-900">Không tìm thấy kết quả phù hợp</h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  Thử đổi từ khóa tìm kiếm hoặc chuyển sang tab Tất cả.
+                  Thử đổi từ khóa tìm kiếm hoặc chuyển sang tab Tất cả
                 </p>
                 <button
                   type="button"
@@ -472,7 +470,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                     setSearch('');
                     setActiveTab('all');
                   }}
-                  className="mt-4 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg cursor-pointer"
+                  className="mt-4 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
                 >
                   Đặt lại bộ lọc
                 </button>
@@ -481,25 +479,26 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {filteredGroups
             .slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-            .map(({ pr, quotes: groupQuotes, hasSelected, hasChosenQuote, lowestTotal }) => {
+            .map(({ pr, quotes: groupQuotes, hasSelected, hasChosenQuote }) => {
             const prCode = formatPRCode(pr);
+            const isPrExpanded = expandedPrIds.has(pr.maYeuCau ?? -1);
             return (
               <section
                 key={pr.maYeuCau}
-                className="bg-white rounded-[12px] border border-[#e2e4ec] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] overflow-hidden"
+                className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden"
               >
                 {/* PR Header Area */}
                 <div
-                  className={`bg-[#eef0ff] border-l-4 pl-6 pr-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-                    hasSelected ? 'border-l-[#16a34a]' : 'border-l-[#f59e0b]'
+                  className={`bg-white px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                    isPrExpanded ? 'border-b border-slate-200' : ''
                   }`}
                 >
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="text-[12px] leading-[16px] font-semibold tracking-[0.3px] px-[11px] py-[3px] bg-white border border-[#e2e8f0]/80 text-[#475569] rounded-[4px] tabular-nums">
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs leading-4 font-medium px-2 py-1 bg-slate-100 border border-slate-200 text-slate-700 rounded-md tabular-nums">
                         {prCode}
                       </span>
                       <h2
@@ -508,22 +507,24 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                             navigate(`/so-sanh-bao-gia?prId=${pr.maYeuCau}`);
                           }
                         }}
-                        className={`text-[16px] leading-[24px] font-bold text-[#111827] truncate ${
-                          groupQuotes.length > 0 && pr.maYeuCau ? 'cursor-pointer hover:text-[#4f46e5] transition-colors' : ''
+                        className={`text-base leading-6 font-semibold text-slate-900 truncate ${
+                          groupQuotes.length > 0 && pr.maYeuCau
+                            ? 'cursor-pointer hover:text-indigo-600 transition-colors duration-150'
+                            : ''
                         }`}
                       >
                         {pr.tieuDe || 'Phiếu yêu cầu mua sắm'}
                       </h2>
                     </div>
 
-                    <div className="text-[13px] leading-[20px] text-[#64748b] flex flex-wrap items-center gap-y-1">
+                    <div className="text-xs leading-4 text-slate-500 flex flex-wrap items-center gap-y-1">
                       <span className="inline-flex items-center gap-2">
                         <span
-                          className={`w-[10px] h-[10px] rounded-full shrink-0 ${
-                            hasSelected ? 'bg-[#16a34a]' : 'bg-[#f59e0b]'
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            hasSelected ? 'bg-emerald-600' : 'bg-amber-500'
                           }`}
                         />
-                        <span className="font-medium text-[#1f2937]">
+                        <span className="font-medium text-slate-900">
                           {hasSelected
                             ? 'Đã chốt NCC'
                             : hasChosenQuote
@@ -533,19 +534,19 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                             : 'Chưa có báo giá'}
                         </span>
                       </span>
-                      <span className="text-[#94a3b8] px-2.5" aria-hidden="true">·</span>
+                      <span className="text-slate-300 px-2" aria-hidden="true">·</span>
                       <span>
                         Dự toán:{' '}
-                        <strong className="font-semibold text-[#1f2937] tabular-nums">
+                        <strong className="font-semibold text-slate-900 tabular-nums">
                           {formatCurrency(pr.tongTienDuKien)}
                         </strong>
                       </span>
                       {pr.nguoiYeuCau?.phongBan && (
                         <>
-                          <span className="text-[#94a3b8] px-2.5" aria-hidden="true">·</span>
+                          <span className="text-slate-300 px-2" aria-hidden="true">·</span>
                           <span>
                             Phòng ban:{' '}
-                            <strong className="font-medium text-[#1f2937]">
+                            <strong className="font-medium text-slate-900">
                               {pr.nguoiYeuCau.phongBan}
                             </strong>
                           </span>
@@ -561,13 +562,13 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                         e.stopPropagation();
                         togglePrExpand(pr.maYeuCau);
                       }}
-                      className="bg-white border border-[#e2e8f0] hover:bg-slate-50 shadow-[0px_1px_1px_rgba(0,0,0,0.05)] text-[#334155] text-[12px] leading-[16px] font-semibold px-3 py-[7px] rounded-[8px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                      className="h-8 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs leading-4 font-medium px-3 rounded-lg inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
                     >
-                      <span>{expandedPrIds.has(pr.maYeuCau ?? -1) ? 'Thu gọn NCC' : `Xem NCC (${groupQuotes.length})`}</span>
-                      {expandedPrIds.has(pr.maYeuCau ?? -1) ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-[#334155]" />
+                      <span>{isPrExpanded ? 'Thu gọn NCC' : `Xem NCC (${groupQuotes.length})`}</span>
+                      {isPrExpanded ? (
+                        <ChevronUp className="w-4 h-4 text-slate-500" strokeWidth={1.5} />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#334155]" />
+                        <ChevronDown className="w-4 h-4 text-slate-500" strokeWidth={1.5} />
                       )}
                     </button>
                     {!hasSelected && pr.trangThai !== 'DA_CHON_NCC' && pr.trangThai !== 'DA_HOAN_THANH' && pr.maYeuCau && (
@@ -577,9 +578,9 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                           e.stopPropagation();
                           handleOpenCreate(pr.maYeuCau);
                         }}
-                        className="bg-white border border-[#e2e8f0] hover:bg-slate-50 shadow-[0px_1px_1px_rgba(0,0,0,0.05)] text-[#334155] text-[12px] leading-[16px] font-semibold px-[15px] py-[7px] rounded-[8px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                        className="h-8 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs leading-4 font-medium px-3 rounded-lg inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
                       >
-                        <Plus className="w-3.5 h-3.5 text-[#334155]" />
+                        <Plus className="w-4 h-4 text-slate-500" strokeWidth={1.5} />
                         <span>Thêm báo giá</span>
                       </button>
                     )}
@@ -587,26 +588,26 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                       <button
                         type="button"
                         onClick={() => navigate(`/so-sanh-bao-gia?prId=${pr.maYeuCau}`)}
-                        className="text-[12px] leading-[16px] font-semibold text-[#4f46e5] hover:text-[#4338ca] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                        className="text-xs leading-4 font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30 rounded-md px-1 py-1"
                       >
                         <span>{hasSelected || pr.trangThai === 'DA_CHON_NCC' || pr.trangThai === 'DA_HOAN_THANH' ? 'Xem so sánh' : 'So sánh & Chọn NCC'}</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Quotes Table for this PR (Collapsible with smooth animation) */}
+                {/* Quotes Table for this PR (Collapsible) */}
                 <div
-                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                    expandedPrIds.has(pr.maYeuCau ?? -1)
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isPrExpanded
                       ? 'grid-rows-[1fr] opacity-100'
                       : 'grid-rows-[0fr] opacity-0'
                   }`}
                 >
                   <div className="overflow-hidden">
                 {groupQuotes.length === 0 ? (
-                  <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-[#64748b]">
+                  <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-600">
                     <span>Chưa có nhà cung cấp nào gửi báo giá cho phiếu này</span>
                     {pr.maYeuCau && (
                       <button
@@ -615,10 +616,10 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                           e.stopPropagation();
                           handleOpenCreate(pr.maYeuCau);
                         }}
-                        className="text-xs font-semibold text-[#4f46e5] hover:text-[#4338ca] inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                       >
                         <span>Nhập báo giá đầu tiên</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
@@ -626,43 +627,43 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-white border-b border-[#f1f5f9] text-[#94a3b8] text-[11px] leading-[16.5px] font-bold tracking-[0.55px] uppercase">
-                          <th className="px-6 py-3">Nhà cung cấp</th>
-                          <th className="px-6 py-3 whitespace-nowrap">Ngày báo giá</th>
-                          <th className="px-6 py-3 whitespace-nowrap">Giá chào</th>
-                          <th className="px-6 py-3 text-right whitespace-nowrap">Thao tác</th>
+                        <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-500 text-xs leading-4 font-medium">
+                          <th className="px-5 py-3">Nhà cung cấp</th>
+                          <th className="px-5 py-3 whitespace-nowrap">Ngày báo giá</th>
+                          <th className="px-5 py-3 whitespace-nowrap">Giá chào</th>
+                          <th className="px-5 py-3 text-right whitespace-nowrap">Thao tác</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#f1f5f9] bg-white">
+                      <tbody className="divide-y divide-slate-100 bg-white">
                         {groupQuotes.map((q) => {
                           const bgCode = `BG-${String(q.maBaoGia).padStart(4, '0')}`;
                           const isExpanded = expandedQuoteId === q.maBaoGia;
 
                           return (
                             <React.Fragment key={q.maBaoGia}>
-                              <tr className="hover:bg-slate-50/50 transition-colors">
-                                <td className="px-6 py-3.5">
+                              <tr className="hover:bg-slate-50/50 transition-colors duration-150">
+                                <td className="px-5 py-3">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-medium text-[14px] leading-[20px] text-[#1e293b]">
+                                    <span className="font-medium text-sm leading-5 text-slate-900">
                                       {q.nhaCungCap?.tenNhaCungCap || 'Nhà cung cấp'}
                                     </span>
                                   </div>
                                 </td>
-                                <td className="px-6 py-3.5 text-[14px] leading-[20px] text-[#64748b] tabular-nums whitespace-nowrap">
+                                <td className="px-5 py-3 text-sm leading-5 text-slate-600 tabular-nums whitespace-nowrap">
                                   {formatDate(q.ngayBaoGia)}
                                 </td>
-                                <td className="px-6 py-3.5 text-[14px] leading-[20px] font-bold text-[#0f172a] whitespace-nowrap tabular-nums">
+                                <td className="px-5 py-3 text-sm leading-5 font-semibold text-slate-900 whitespace-nowrap tabular-nums">
                                   {formatCurrency(q.tongTienBaoGia)}
                                 </td>
-                                <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                                <td className="px-5 py-3 text-right whitespace-nowrap">
                                   <div className="inline-flex items-center justify-end gap-3">
                                     <button
                                       type="button"
                                       onClick={() => setExpandedQuoteId(isExpanded ? null : (q.maBaoGia ?? null))}
-                                      className="text-[12px] leading-[16px] font-normal text-[#475569] hover:text-[#111827] inline-flex items-center gap-0.5 cursor-pointer transition-colors"
+                                      className="text-xs leading-4 font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors duration-150"
                                     >
                                       <span>Chi tiết</span>
-                                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                      {isExpanded ? <ChevronUp className="w-4 h-4" strokeWidth={1.5} /> : <ChevronDown className="w-4 h-4" strokeWidth={1.5} />}
                                     </button>
 
                                     {!hasSelected && pr.trangThai !== 'DA_CHON_NCC' && pr.trangThai !== 'DA_HOAN_THANH' && (
@@ -672,18 +673,18 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                                           onClick={() => handleOpenEdit(q)}
                                           aria-label={`Chỉnh sửa ${bgCode}`}
                                           title="Chỉnh sửa báo giá"
-                                          className="text-[#64748b] hover:text-[#4f46e5] cursor-pointer transition-colors"
+                                          className="text-slate-500 hover:text-indigo-600 cursor-pointer transition-colors duration-150"
                                         >
-                                          <Pencil className="w-4 h-4" />
+                                          <Pencil className="w-4 h-4" strokeWidth={1.5} />
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => setDeleteConfirmQuote(q)}
                                           aria-label={`Xóa ${bgCode}`}
                                           title="Xóa báo giá"
-                                          className="text-[#64748b] hover:text-rose-700 cursor-pointer transition-colors"
+                                          className="text-slate-500 hover:text-rose-700 cursor-pointer transition-colors duration-150"
                                         >
-                                          <Trash2 className="w-4 h-4" />
+                                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                                         </button>
                                       </>
                                     )}
@@ -693,10 +694,10 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
 
                               {isExpanded && (
                                 <tr>
-                                  <td colSpan={4} className="px-6 pb-4 pt-1 bg-white">
-                                    <div className="border border-[#e2e4ec] rounded-lg overflow-hidden bg-slate-50/50">
+                                  <td colSpan={4} className="px-5 pb-4 pt-1 bg-white">
+                                    <div className="border border-slate-200 rounded-lg overflow-hidden bg-slate-50/50">
                                       <table className="w-full text-left text-xs">
-                                        <thead className="bg-[#fafafc] text-[#64748b] border-b border-[#e2e4ec]">
+                                        <thead className="bg-slate-50/70 text-slate-500 border-b border-slate-200">
                                           <tr>
                                             <th className="py-2 px-3 font-medium">Mặt hàng</th>
                                             <th className="py-2 px-3 text-center font-medium">ĐVT</th>
@@ -705,22 +706,22 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                                             <th className="py-2 px-3 text-right font-medium">Thành tiền</th>
                                           </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-[#f1f5f9] bg-white">
+                                        <tbody className="divide-y divide-slate-100 bg-white">
                                           {(q.chiTietList || []).map((item, idx) => (
                                             <tr key={idx}>
-                                              <td className="py-2 px-3 font-medium text-[#1e293b]">
+                                              <td className="py-2 px-3 font-medium text-slate-900">
                                                 {item.sanPham?.tenSanPham || '-'}
                                               </td>
-                                              <td className="py-2 px-3 text-center text-[#64748b]">
+                                              <td className="py-2 px-3 text-center text-slate-600">
                                                 {item.sanPham?.donViTinh || 'Chiếc'}
                                               </td>
-                                              <td className="py-2 px-3 text-right tabular-nums text-[#334155]">
+                                              <td className="py-2 px-3 text-right tabular-nums text-slate-700">
                                                 {item.soLuong}
                                               </td>
-                                              <td className="py-2 px-3 text-right tabular-nums text-[#334155]">
+                                              <td className="py-2 px-3 text-right tabular-nums text-slate-700">
                                                 {formatCurrency(item.donGiaChao)}
                                               </td>
-                                              <td className="py-2 px-3 text-right tabular-nums font-semibold text-[#0f172a]">
+                                              <td className="py-2 px-3 text-right tabular-nums font-semibold text-slate-900">
                                                 {formatCurrency(item.thanhTien ?? item.soLuong * item.donGiaChao)}
                                               </td>
                                             </tr>
@@ -750,11 +751,11 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
             const endIdx = Math.min(currentPage * PAGE_SIZE, filteredGroups.length);
             return (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs text-slate-500">
-                <span>
-                  Hiển thị <strong className="text-slate-700">{startIdx}–{endIdx}</strong> trong{' '}
-                  <strong className="text-slate-700">{filteredGroups.length}</strong> phiếu
+                <span className="tabular-nums">
+                  Hiển thị <strong className="font-medium text-slate-700">{startIdx}–{endIdx}</strong> trong{' '}
+                  <strong className="font-medium text-slate-700">{filteredGroups.length}</strong> phiếu
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={currentPage === 1}
@@ -768,9 +769,9 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                       key={page}
                       type="button"
                       onClick={() => setCurrentPage(page)}
-                      className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg border font-medium tabular-nums cursor-pointer ${
                         currentPage === page
-                          ? 'bg-[#4f46e5] border-[#4f46e5] text-white'
+                          ? 'bg-indigo-600 border-indigo-600 text-white'
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                       }`}
                     >
@@ -794,8 +795,8 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
 
       {/* Modal: Nhập / Sửa Báo Giá */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white w-full max-w-2xl rounded-xl border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white w-full max-w-2xl rounded-xl border border-slate-200 shadow-[0_8px_24px_rgba(0,0,0,0.06)] overflow-hidden max-h-[90vh] flex flex-col">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70 shrink-0">
               <h2 className="text-base font-semibold text-slate-900">
                 {editingQuote ? `Chỉnh sửa báo giá BG-${String(editingQuote.maBaoGia).padStart(4, '0')}` : 'Nhập báo giá từ nhà cung cấp'}
@@ -806,14 +807,14 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                 onClick={() => setIsModalOpen(false)}
                 className="p-1 text-slate-500 hover:text-slate-700 rounded-lg cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="p-6 space-y-4 overflow-y-auto flex-1">
               {formError && (
                 <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>{formError}</span>
                 </div>
               )}
@@ -827,9 +828,9 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                     disabled={!!editingQuote}
                     value={selectedPRId}
                     onChange={(e) => handleSelectPR(e.target.value ? Number(e.target.value) : '')}
-                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 disabled:bg-slate-50 truncate"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 disabled:bg-slate-50 truncate"
                   >
-                    <option value="">-- Chọn phiếu yêu cầu --</option>
+                    <option value="">Chọn phiếu yêu cầu</option>
                     {(editingQuote ? eligiblePRs : eligiblePRs.filter(pr => pr.trangThai !== 'DA_CHON_NCC')).map(pr => (
                       <option key={pr.maYeuCau} value={pr.maYeuCau}>
                         {formatPRCode(pr)} - {pr.tieuDe || 'Phiếu mua sắm'} ({formatCurrency(pr.tongTienDuKien)})
@@ -846,9 +847,9 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                     disabled={!!editingQuote}
                     value={selectedSupplierId}
                     onChange={(e) => setSelectedSupplierId(e.target.value ? Number(e.target.value) : '')}
-                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 disabled:bg-slate-50 truncate"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 disabled:bg-slate-50 truncate"
                   >
-                    <option value="">-- Chọn nhà cung cấp --</option>
+                    <option value="">Chọn nhà cung cấp</option>
                     {suppliers.map(s => (
                       <option key={s.maNhaCungCap} value={s.maNhaCungCap}>
                         {s.tenNhaCungCap} (MST: {s.maSoThue})
@@ -860,18 +861,18 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
 
               {/* Product Price Input Table */}
               <div className="border border-slate-200 rounded-xl overflow-hidden mt-4">
-                <div className="bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 border-b border-slate-200 flex justify-between items-center">
+                <div className="bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 border-b border-slate-200 flex justify-between items-center">
                   <span>Chi tiết đơn giá chào từng mặt hàng</span>
-                  <span>{quoteItems.length} sản phẩm</span>
+                  <span className="tabular-nums text-slate-500 font-normal">{quoteItems.length} sản phẩm</span>
                 </div>
                 {quoteItems.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-500">
-                    Vui lòng chọn Phiếu yêu cầu mua sắm để nạp danh sách sản phẩm.
+                    Vui lòng chọn Phiếu yêu cầu mua sắm để nạp danh sách sản phẩm
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50/70 text-slate-600 border-b border-slate-200">
+                      <thead className="bg-slate-50/70 text-slate-500 border-b border-slate-200">
                         <tr>
                           <th className="py-2.5 px-3 font-medium">Sản phẩm</th>
                           <th className="py-2.5 px-3 text-right font-medium whitespace-nowrap">SL</th>
@@ -891,7 +892,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                                   ĐVT: {item.sanPham.donViTinh || 'Chiếc'}
                                 </div>
                               </td>
-                              <td className="py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap">
+                              <td className="py-2.5 px-3 text-right font-medium tabular-nums whitespace-nowrap">
                                 {item.soLuong}
                               </td>
                               <td className="py-2.5 px-3 text-right text-slate-600 tabular-nums whitespace-nowrap">
@@ -908,20 +909,20 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
                                     const val = Number(e.target.value) || 0;
                                     setQuoteItems(quoteItems.map((it, i) => i === idx ? { ...it, donGiaChao: val } : it));
                                   }}
-                                  className="w-full px-2.5 py-1.5 text-right tabular-nums border border-slate-200 rounded-md text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                                  className="w-full px-2.5 py-1.5 text-right tabular-nums border border-slate-200 rounded-md text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                                 />
                               </td>
-                              <td className="py-2.5 px-3 text-right font-semibold text-indigo-700 tabular-nums whitespace-nowrap">
+                              <td className="py-2.5 px-3 text-right font-semibold text-indigo-600 tabular-nums whitespace-nowrap">
                                 {formatCurrency(subtotal)}
                               </td>
                             </tr>
                           );
                         })}
                       </tbody>
-                      <tfoot className="bg-slate-50 font-semibold border-t border-slate-200">
+                      <tfoot className="bg-slate-50/70 font-semibold border-t border-slate-200">
                         <tr>
                           <td colSpan={4} className="py-2.5 px-3 text-right text-slate-700 whitespace-nowrap">Tổng cộng báo giá</td>
-                          <td className="py-2.5 px-3 text-right font-semibold text-indigo-700 text-sm tabular-nums whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-semibold text-indigo-600 text-sm tabular-nums whitespace-nowrap">
                             {formatCurrency(calculateTotal)}
                           </td>
                         </tr>
@@ -954,15 +955,15 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({ onBreadcrumbChan
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmQuote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-xl overflow-hidden p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-[0_8px_24px_rgba(0,0,0,0.06)] overflow-hidden p-6 space-y-4">
             <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-              <AlertTriangle className="w-5 h-5" />
+              <AlertTriangle className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div>
               <h3 className="text-base font-semibold text-slate-900">Xác nhận xóa báo giá?</h3>
               <p className="text-sm text-slate-600 mt-1">
-                Bạn có chắc chắn muốn xóa báo giá <strong>BG-{String(deleteConfirmQuote.maBaoGia).padStart(4, '0')}</strong> của nhà cung cấp {deleteConfirmQuote.nhaCungCap?.tenNhaCungCap}?
+                Bạn có chắc chắn muốn xóa báo giá <strong className="tabular-nums">BG-{String(deleteConfirmQuote.maBaoGia).padStart(4, '0')}</strong> của nhà cung cấp {deleteConfirmQuote.nhaCungCap?.tenNhaCungCap}?
               </p>
             </div>
             <div className="pt-2 flex items-center justify-end gap-3">

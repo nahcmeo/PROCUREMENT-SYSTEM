@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Plus, Search, Pencil, Trash2, X, Check, Lock, Unlock, 
-  AlertTriangle, Shield, User, Mail, Phone, Building, CheckCircle2
+  Plus, Search, Pencil, Trash2, X,
+  AlertTriangle, Mail, Phone, CheckCircle2
 } from 'lucide-react';
 import api from '../services/api';
 import { NguoiDung, VaiTro, DEPARTMENTS } from '../types';
-import { StatusBadge } from '../components/StatusBadge';
 
 interface UsersManagementPageProps {
   onBreadcrumbChange?: (sub?: string, show?: boolean) => void;
@@ -17,7 +16,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -95,22 +93,12 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
       const matchRole = selectedRole === 'all' || 
         uRoles.some(v => v?.maVaiTro === selectedRole);
 
-      const matchStatus = selectedStatus === 'all' ||
-        (selectedStatus === 'active' && u.trangThai) ||
-        (selectedStatus === 'locked' && !u.trangThai);
-
-      return matchSearch && matchRole && matchStatus;
+      return matchSearch && matchRole;
     });
-  }, [users, search, selectedRole, selectedStatus]);
+  }, [users, search, selectedRole]);
 
   // Metric stats
-  const stats = useMemo(() => {
-    const list = users || [];
-    const total = list.length;
-    const active = list.filter(u => u?.trangThai).length;
-    const locked = total - active;
-    return { total, active, locked };
-  }, [users]);
+  const totalUsers = (users || []).length;
 
   const handleOpenCreate = () => {
     setEditingUser(null);
@@ -220,20 +208,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
     }
   };
 
-  const handleToggleStatus = async (user: NguoiDung) => {
-    try {
-      await api.put(`/nguoi-dung/${user.maNguoiDung}/trang-thai`);
-      showBanner(
-        'success', 
-        user.trangThai ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản', 
-        `Tài khoản ${user.tenDangNhap} hiện ở trạng thái ${user.trangThai ? 'Bị khóa' : 'Hoạt động'}`
-      );
-      loadData();
-    } catch (err: any) {
-      showBanner('error', 'Thao tác không thành công', err.response?.data || err.message);
-    }
-  };
-
   const handleDeleteUser = async () => {
     if (!deleteConfirmUser) return;
     try {
@@ -271,7 +245,7 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Quản lý tài khoản & Phân quyền</h1>
-          <p className="text-sm text-slate-500 mt-1">Quản lý danh sách người dùng nội bộ, cấp quyền và trạng thái hoạt động.</p>
+          <p className="text-sm text-slate-500 mt-1">Quản lý danh sách người dùng nội bộ và cấp quyền.</p>
         </div>
         <button
           onClick={handleOpenCreate}
@@ -283,21 +257,11 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
       </div>
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-5">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
           <div className="text-xs font-medium text-slate-500">Tổng tài khoản</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stats.total}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-2">{totalUsers}</div>
           <div className="text-xs text-slate-500 mt-1">Toàn bộ nhân sự trong hệ thống</div>
-        </div>
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-emerald-700">Đang hoạt động</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stats.active}</div>
-          <div className="text-xs text-emerald-600 mt-1">Được phép đăng nhập & thao tác</div>
-        </div>
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-          <div className="text-xs font-medium text-rose-700">Đã khóa</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stats.locked}</div>
-          <div className="text-xs text-rose-500 mt-1">Bị đình chỉ quyền truy cập</div>
         </div>
       </div>
 
@@ -327,16 +291,6 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
                 <option key={r.maVaiTro} value={r.maVaiTro}>{r.tenVaiTro}</option>
               ))}
             </select>
-
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="active">Đang hoạt động</option>
-              <option value="locked">Đã khóa</option>
-            </select>
           </div>
         </div>
 
@@ -349,18 +303,17 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
                 <th className="py-3 px-4">Phòng ban</th>
                 <th className="py-3 px-4">Liên hệ</th>
                 <th className="py-3 px-4">Vai trò</th>
-                <th className="py-3 px-4">Trạng thái</th>
                 <th className="py-3 px-4 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">Đang tải dữ liệu...</td>
+                  <td colSpan={5} className="py-12 text-center text-slate-400">Đang tải dữ liệu...</td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">Không tìm thấy người dùng phù hợp.</td>
+                  <td colSpan={5} className="py-12 text-center text-slate-400">Không tìm thấy người dùng phù hợp.</td>
                 </tr>
               ) : (
                 filteredUsers.map((u) => (
@@ -389,24 +342,8 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onBrea
                         ))}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">
-                      <StatusBadge status={u.trangThai ? 'HOAT_DONG' : 'KHOA'} />
-                    </td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center gap-1">
-                        {/* Toggle lock */}
-                        <button
-                          onClick={() => handleToggleStatus(u)}
-                          title={u.trangThai ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
-                          className={`p-1.5 rounded-lg transition cursor-pointer ${
-                            u.trangThai 
-                              ? 'text-slate-400 hover:text-amber-600 hover:bg-amber-50' 
-                              : 'text-amber-600 hover:text-emerald-600 hover:bg-emerald-50'
-                          }`}
-                        >
-                          {u.trangThai ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
-                        </button>
-
                         {/* Edit */}
                         <button
                           onClick={() => handleOpenEdit(u)}

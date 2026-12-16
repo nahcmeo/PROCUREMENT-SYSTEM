@@ -179,10 +179,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
   const handleSaveReceiving = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
-    if (newStatus === 'DA_NHAN_DU' && receivingItems.some(it => it.soLuongThucNhan < it.soLuongMua)) {
-      setFormError('Số lượng thực nhận chưa đủ so với số lượng mua, không thể chuyển sang Đã nhận đủ.');
-      return;
-    }
     setFormError(null);
     setSubmitting(true);
 
@@ -191,7 +187,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
         trangThai: newStatus,
         chiTietList: receivingItems.map(it => ({
           maChiTietDonHang: it.maChiTietDonHang,
-          soLuongThucNhan: it.soLuongThucNhan
+          soLuongThucNhan: newStatus === 'DA_NHAN_DU' ? it.soLuongMua : it.soLuongThucNhan
         }))
       });
 
@@ -613,7 +609,13 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                   <select
                     disabled={selectedOrder.trangThai === 'DA_NHAN_DU' || selectedOrder.trangThai === 'DA_HUY'}
                     value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewStatus(val);
+                      if (val === 'DA_NHAN_DU') {
+                        setReceivingItems(prev => prev.map(it => ({ ...it, soLuongThucNhan: it.soLuongMua })));
+                      }
+                    }}
                     className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
                     {selectedOrder.trangThai === 'MOI_TAO' && <option value="MOI_TAO">Mới tạo</option>}
@@ -643,7 +645,7 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
               {/* Receiving Items Table */}
               <div className="border border-slate-200 rounded-xl overflow-hidden mt-4">
                 <div className="bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 border-b border-slate-200 flex justify-between items-center">
-                  <span>Số lượng thực nhận tại kho</span>
+                  <span>Chi tiết hàng hóa đơn hàng</span>
                   <span className="text-slate-400 font-normal">Yêu cầu nhận đủ để đóng đơn</span>
                 </div>
 
@@ -653,7 +655,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                       <th className="py-2.5 px-3">Tên hàng hóa</th>
                       <th className="py-2.5 px-3 text-center">ĐVT</th>
                       <th className="py-2.5 px-3 text-right">SL Mua</th>
-                      <th className="py-2.5 px-3 text-right w-36">SL Thực nhận *</th>
                       <th className="py-2.5 px-3 text-center">Tình trạng</th>
                     </tr>
                   </thead>
@@ -671,20 +672,6 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                           </td>
                           <td className="py-2.5 px-3 text-right font-semibold text-slate-800">
                             {item.soLuongMua}
-                          </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <input
-                              type="number"
-                              min="0"
-                              max={item.soLuongMua * 2}
-                              disabled={selectedOrder.trangThai === 'DA_NHAN_DU' || selectedOrder.trangThai === 'DA_HUY'}
-                              value={item.soLuongThucNhan}
-                              onChange={(e) => {
-                                const val = parseInt(e.target.value) || 0;
-                                setReceivingItems(receivingItems.map((it, i) => i === idx ? { ...it, soLuongThucNhan: val } : it));
-                              }}
-                              className="w-full px-2 py-1 text-right tabular-nums font-semibold border border-slate-200 rounded text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50"
-                            />
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {isFull ? (

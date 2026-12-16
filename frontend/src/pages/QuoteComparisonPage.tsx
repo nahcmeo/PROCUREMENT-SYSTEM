@@ -206,50 +206,50 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
 
   if (loading) {
     return (
-      <div className="space-y-5" aria-busy="true" aria-label="Đang tải dữ liệu so sánh báo giá">
+      <div className="space-y-6" aria-busy="true" aria-label="Đang tải dữ liệu so sánh báo giá">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
-            <div className="h-7 w-48 bg-slate-200 rounded-lg animate-pulse" />
-            <div className="h-4 w-80 max-w-full bg-slate-200/70 rounded-lg animate-pulse" />
+            <div className="h-7 w-48 bg-slate-200/70 rounded-lg" />
+            <div className="h-4 w-80 max-w-full bg-slate-200/70 rounded-lg" />
           </div>
-          <div className="h-10 w-72 bg-slate-200 rounded-lg animate-pulse" />
+          <div className="h-10 w-72 bg-slate-200/70 rounded-lg" />
         </div>
-        <div className="h-20 bg-white rounded-xl border border-slate-200 animate-pulse" />
-        <div className="h-64 bg-white rounded-xl border border-slate-200 animate-pulse" />
+        <div className="h-20 bg-white rounded-xl border border-slate-200" />
+        <div className="h-64 bg-white rounded-xl border border-slate-200" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Toast Banner */}
       {banner && (
         <div
           role="status"
-          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
+          className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             {banner.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" strokeWidth={1.5} />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" strokeWidth={1.5} />
             )}
             <div>
               <div className="font-semibold text-sm">{banner.title}</div>
-              {banner.desc && <div className="text-xs opacity-90 mt-0.5">{banner.desc}</div>}
+              {banner.desc && <div className="text-xs opacity-90 mt-1">{banner.desc}</div>}
             </div>
           </div>
           <button
             type="button"
             onClick={() => setBanner(null)}
             aria-label="Đóng thông báo"
-            className="p-1 hover:bg-black/5 rounded cursor-pointer"
+            className="p-1 hover:bg-black/5 rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       )}
@@ -262,16 +262,16 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
             onClick={() => navigate('/bao-gia')}
             title="Quay lại Yêu cầu báo giá"
             aria-label="Quay lại Yêu cầu báo giá"
-            className="mt-0.5 p-2 rounded-lg border border-[#e2e8f0] bg-white text-[#475569] hover:text-[#0f172a] hover:bg-[#f8fafc] transition-colors cursor-pointer"
+            className="mt-1 p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           </button>
           <div>
-            <h1 className="text-[24px] font-bold text-[#0f172a] tracking-[-0.6px] leading-[32px]">
+            <h1 className="text-2xl font-semibold text-slate-900 leading-8">
               So sánh báo giá
             </h1>
-            <p className="text-[13px] text-[#64748b] leading-[19.5px] mt-0.5">
-              Xếp hạng các nhà cung cấp theo tổng giá chào và đối chiếu chi tiết từng mặt hàng để chốt thầu.
+            <p className="text-sm text-slate-600 leading-5 mt-1">
+              Xếp hạng các nhà cung cấp theo tổng giá chào và đối chiếu chi tiết từng mặt hàng để chốt thầu
             </p>
           </div>
         </div>
@@ -279,43 +279,50 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
 
       {/* Empty PR list state */}
       {prsWithQuotes.length === 0 ? (
-        <div className="bg-white rounded-[12px] border border-[#e2e8f0] p-12 text-center">
-          <FileSpreadsheet className="w-10 h-10 text-slate-400 mx-auto mb-3" />
-          <h2 className="text-base font-semibold text-[#0f172a]">Chưa có phiếu yêu cầu nào sẵn sàng so sánh</h2>
-          <p className="text-sm text-[#64748b] mt-1 max-w-md mx-auto">
-            Phiếu yêu cầu cần được phê duyệt hoặc chuyển sang trạng thái chờ báo giá trước khi đối chiếu nhà cung cấp.
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <FileSpreadsheet className="w-8 h-8 text-slate-500 mx-auto mb-3" strokeWidth={1.5} />
+          <h2 className="text-base font-semibold text-slate-900">Chưa có phiếu yêu cầu nào sẵn sàng so sánh</h2>
+          <p className="text-sm text-slate-600 mt-1 max-w-md mx-auto">
+            Phiếu yêu cầu cần được phê duyệt hoặc chuyển sang trạng thái chờ báo giá trước khi đối chiếu nhà cung cấp
           </p>
         </div>
       ) : (
         <>
           {/* Compact PR Context Bar */}
           {currentPR && (
-            <div className="bg-white rounded-[12px] border border-[#e2e8f0] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] p-[21px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[12px] leading-[16px] font-semibold px-[9px] py-[3px] bg-[#eef0ff] text-[#4f46e5] rounded-[4px] border border-[#d9dcf5] tabular-nums">
+                  <span className="inline-flex items-center gap-2 text-xs leading-4 font-medium px-2 py-1 bg-slate-100 text-slate-700 rounded-md border border-slate-200 tabular-nums">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        currentPR.trangThai === 'DA_CHON_NCC' || currentPR.trangThai === 'DA_HOAN_THANH'
+                          ? 'bg-emerald-600'
+                          : 'bg-amber-500'
+                      }`}
+                    />
                     {formatPRCode(currentPR)}
                   </span>
-                  <h2 className="font-bold text-[#0f172a] text-[18px] leading-[28px] truncate">
+                  <h2 className="font-semibold text-slate-900 text-lg leading-7 truncate">
                     {currentPR.tieuDe || 'Yêu cầu mua sắm thiết bị'}
                   </h2>
                 </div>
-                <div className="text-[12px] leading-[16px] text-[#64748b] flex flex-wrap items-center gap-x-4 gap-y-1">
+                <div className="text-xs leading-4 text-slate-500 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span>
-                    Người tạo: <strong className="font-medium text-[#0f172a]">{currentPR.nguoiYeuCau?.hoVaTen || '-'}</strong>
+                    Người tạo: <strong className="font-medium text-slate-900">{currentPR.nguoiYeuCau?.hoVaTen || '-'}</strong>
                     {currentPR.nguoiYeuCau?.phongBan ? ` (${currentPR.nguoiYeuCau.phongBan})` : ''}
                   </span>
-                  <span className="text-[#cbd5e1]" aria-hidden="true">•</span>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
                   <span className="tabular-nums">
-                    Ngày tạo: <strong className="font-medium text-[#0f172a]">{new Date(currentPR.ngayTao).toLocaleDateString('vi-VN')}</strong>
+                    Ngày tạo: <strong className="font-medium text-slate-900">{new Date(currentPR.ngayTao).toLocaleDateString('vi-VN')}</strong>
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 shrink-0">
                 <div className="text-left sm:text-right">
-                  <div className="text-[13px] font-medium text-[#64748b] leading-[19.5px]">Ngân sách dự toán</div>
-                  <div className="text-[24px] font-bold text-[#0f172a] tracking-[-0.6px] leading-[32px] tabular-nums">
+                  <div className="text-xs font-medium text-slate-500 leading-4">Ngân sách dự toán</div>
+                  <div className="text-2xl font-semibold text-slate-900 leading-8 tabular-nums mt-1">
                     {formatCurrency(currentPR.tongTienDuKien)}
                   </div>
                 </div>
@@ -324,9 +331,9 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                   <button
                     type="button"
                     onClick={() => navigate(`/don-mua-hang?createPrId=${currentPR.maYeuCau}`)}
-                    className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-[8px] inline-flex items-center gap-2 cursor-pointer text-sm whitespace-nowrap"
+                    className="h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg inline-flex items-center gap-2 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
                   >
-                    <ShoppingBag className="w-4 h-4" />
+                    <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
                     <span>Tạo đơn PO</span>
                   </button>
                 )}
@@ -336,36 +343,35 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
 
           {/* Main Comparison Area */}
           {loadingPR ? (
-            <div className="h-72 bg-white rounded-xl border border-slate-200 animate-pulse" aria-busy="true" />
+            <div className="h-72 bg-white rounded-xl border border-slate-200" aria-busy="true" />
           ) : quotes.length === 0 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
-              <FileSpreadsheet className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+              <FileSpreadsheet className="w-8 h-8 text-slate-500 mx-auto mb-3" strokeWidth={1.5} />
               <h2 className="text-base font-semibold text-slate-900">Chưa có báo giá nào cho phiếu yêu cầu này</h2>
               <p className="text-sm text-slate-600 mt-1 max-w-md mx-auto">
-                Vui lòng nhập ít nhất 1 báo giá từ nhà cung cấp để thực hiện đối chiếu.
+                Vui lòng nhập ít nhất 1 báo giá từ nhà cung cấp để thực hiện đối chiếu
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/bao-gia')}
-                className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg cursor-pointer"
+                className="mt-4 h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
               >
                 Nhập báo giá ngay
               </button>
             </div>
           ) : (
-            <div className="space-y-5">
-              {/* STEP 1: Vendor Ranking Cards */}
+            <div className="space-y-6">
+              {/* Vendor Ranking Cards */}
               <section className="space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-full bg-[#4f46e5] text-white text-[12px] font-bold inline-flex items-center justify-center shrink-0">
-                    1
-                  </span>
-                  <h3 className="text-[18px] leading-[22.5px] font-bold text-[#0f172a]">
-                    Chọn nhà cung cấp
-                  </h3>
-                  <span className="bg-[#f1f5f9] border border-[#e2e8f0] text-[#64748b] text-[12px] leading-[16px] font-medium px-[9px] py-[3px] rounded-full tabular-nums">
-                    {quotes.length} báo giá
-                  </span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="flex items-baseline gap-3">
+                    <h3 className="text-base leading-6 font-semibold text-slate-900">
+                      Chọn nhà cung cấp
+                    </h3>
+                    <span className="text-xs leading-4 text-slate-500 tabular-nums">
+                      {quotes.length} báo giá
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex gap-4 overflow-x-auto pb-2">
@@ -390,44 +396,42 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                     return (
                       <div
                         key={q.maBaoGia}
-                        className={`min-w-[290px] flex-1 rounded-[12px] p-[21px] flex flex-col justify-between transition-all duration-200 ${
+                        className={`min-w-[290px] flex-1 rounded-xl p-5 flex flex-col justify-between transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isWinner
-                            ? 'bg-[#f5f5ff] border-2 border-[#4f46e5] shadow-[0px_4px_12px_-2px_rgba(79,70,229,0.12),0px_2px_6px_-1px_rgba(79,70,229,0.08)]'
-                            : hasWinner
-                              ? 'bg-white border border-[#e2e8f0] opacity-55 hover:opacity-85 shadow-[0px_1px_1px_rgba(0,0,0,0.05)]'
-                              : 'bg-white border border-[#e2e8f0] shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:border-slate-300'
+                            ? 'bg-white border-2 border-indigo-600 shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                            : 'bg-white border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] hover:border-slate-300'
                         }`}
                       >
                         <div>
                           {/* Top Row: Quote ID + Status/Highlight Badge */}
-                          <div className="flex items-start justify-between gap-2 min-h-[28px]">
+                          <div className="flex items-start justify-between gap-2 min-h-[24px]">
                             <span
-                              className={`text-[12px] leading-[16px] font-semibold tracking-[0.3px] tabular-nums ${
-                                isWinner ? 'text-[#4f46e5]' : 'text-[#94a3b8]'
+                              className={`text-xs leading-4 font-medium tabular-nums ${
+                                isWinner ? 'text-indigo-600' : 'text-slate-500'
                               }`}
                             >
                               BG-{String(q.maBaoGia).padStart(4, '0')}
                             </span>
 
                             {isWinner ? (
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] leading-[16px] font-semibold bg-[#4f46e5] text-white shadow-[0px_1px_1px_rgba(0,0,0,0.05)]">
-                                <Check className="w-3.5 h-3.5" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs leading-4 font-medium bg-indigo-600 text-white">
+                                <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
                                 {prIdsWithPO.has(currentPR?.maYeuCau ?? -1) ? 'Đã chọn' : 'Đang chọn'}
                               </span>
                             ) : isLowest ? (
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] leading-[16px] font-semibold bg-[#ecfdf5] border border-[#a7f3d0] text-[#059669]">
-                                ★ Giá tốt nhất
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs leading-4 font-medium bg-emerald-50 border border-emerald-200 text-emerald-700">
+                                Giá tốt nhất
                               </span>
                             ) : isHighestRated ? (
-                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] leading-[16px] font-semibold bg-amber-50 border border-amber-200 text-amber-700">
-                                ★ Đánh giá cao nhất
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs leading-4 font-medium bg-amber-50 border border-amber-200 text-amber-700">
+                                Đánh giá cao nhất
                               </span>
                             ) : null}
                           </div>
 
                           {/* Supplier Name */}
                           <h4
-                            className="font-bold text-[16px] leading-[22px] text-[#0f172a] mt-2 min-h-[44px] line-clamp-2"
+                            className="font-semibold text-base leading-6 text-slate-900 mt-2 min-h-[48px] line-clamp-2"
                             title={q.nhaCungCap?.tenNhaCungCap}
                           >
                             {q.nhaCungCap?.tenNhaCungCap}
@@ -437,38 +441,40 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                           {rank ? (
                             <div
                               title={`Chất lượng: ${rank.diemChatLuong.toFixed(1)} | Giá cả: ${rank.diemGiaCa.toFixed(1)} | Tiến độ: ${rank.diemTienDo.toFixed(1)}`}
-                              className="inline-flex items-center gap-1.5 text-[12px] leading-[16px] mt-2 tabular-nums"
+                              className="inline-flex items-center gap-1.5 text-xs leading-4 mt-2 tabular-nums"
                             >
-                              <span className="font-bold text-[#d97706]">★ {rank.tongDiem.toFixed(1)}</span>
-                              <span className="text-[#64748b]">/ 10</span>
+                              <Star className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={1.5} />
+                              <span className="font-semibold text-slate-900">{rank.tongDiem.toFixed(1)}</span>
+                              <span className="text-slate-500">/ 10</span>
                             </div>
                           ) : (
-                            <div className="text-[12px] text-[#94a3b8] mt-2">Chưa có đánh giá</div>
+                            <div className="text-xs leading-4 text-slate-500 mt-2">Chưa có đánh giá</div>
                           )}
                         </div>
 
                         <div>
-                          <div className={`border-t my-4 ${isWinner ? 'border-[#e0e7ff]' : 'border-[#f1f5f9]'}`} />
+                          <div className="border-t border-slate-100 my-4" />
 
                           {/* Price & Budget Comparison */}
                           <div>
-                            <div className="text-[24px] leading-[32px] font-bold text-[#0f172a] tabular-nums tracking-[-0.6px]">
+                            <div className="text-2xl leading-8 font-semibold text-slate-900 tabular-nums">
                               {formatCurrency(q.tongTienBaoGia)}
                             </div>
+
                             {budget > 0 && (
                               <div
-                                className={`text-[13px] leading-[19.5px] font-medium mt-1 tabular-nums ${
+                                className={`text-xs leading-4 font-medium mt-1 tabular-nums ${
                                   variance < 0
-                                    ? 'text-[#16a34a]'
+                                    ? 'text-emerald-700'
                                     : variance > 0
-                                    ? 'text-[#dc2626]'
-                                    : 'text-[#64748b]'
+                                    ? 'text-rose-600'
+                                    : 'text-slate-600'
                                 }`}
                               >
                                 {variance < 0
-                                  ? `↓ Rẻ hơn dự toán ${formatCurrency(Math.abs(variance))} (${pctLabel})`
+                                  ? `-${formatCurrency(Math.abs(variance))} (${pctLabel}) so với dự toán`
                                   : variance > 0
-                                  ? `↑ Cao hơn dự toán ${formatCurrency(variance)} (${pctLabel})`
+                                  ? `+${formatCurrency(variance)} (${pctLabel}) so với dự toán`
                                   : 'Bằng dự toán (0%)'}
                               </div>
                             )}
@@ -479,7 +485,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                               type="button"
                               onClick={() => setConfirmQuote(q)}
                               disabled={selectingId !== null}
-                              className="mt-4 w-full h-9 rounded-[8px] text-[13px] font-medium bg-white hover:bg-indigo-50 text-[#4f46e5] border border-[#e2e8f0] hover:border-[#4f46e5] transition-colors cursor-pointer disabled:opacity-50"
+                              className="mt-4 w-full h-9 rounded-lg text-sm font-medium bg-white hover:bg-indigo-50/60 text-indigo-600 border border-slate-200 hover:border-indigo-600 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
                             >
                               Chọn báo giá
                             </button>
@@ -491,63 +497,66 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                 </div>
               </section>
 
-              {/* STEP 2: Detailed Line-Item Pricing Comparison Table */}
+              {/* Detailed Line-Item Pricing Comparison Table */}
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-[#4f46e5] text-white text-[12px] font-bold inline-flex items-center justify-center shrink-0">
-                      2
-                    </span>
-                    <h3 className="text-[18px] leading-[22.5px] font-bold text-[#0f172a]">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <h3 className="text-base leading-6 font-semibold text-slate-900">
                       Chi tiết đơn giá từng mặt hàng
                     </h3>
+                    {matrixQuotes.length > 1 && (
+                      <span className="inline-flex items-center gap-2 text-xs leading-4 text-slate-500">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+                        <span>Đơn giá thấp nhất</span>
+                      </span>
+                    )}
                   </div>
 
                   {quotes.length > 3 && (
                     <button
                       type="button"
                       onClick={() => setShowAllInMatrix(prev => !prev)}
-                      className="h-8 px-3 bg-white border border-[#e2e8f0] hover:bg-slate-50 text-[#334155] text-xs font-medium rounded-[8px] cursor-pointer"
+                      className="h-8 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-lg transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
                     >
                       {showAllInMatrix ? 'Chỉ hiện top 3' : `Hiện tất cả (${quotes.length})`}
                     </button>
                   )}
                 </div>
 
-                <div className="bg-white rounded-[12px] border border-[#e2e8f0] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] overflow-hidden">
+                <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#e2e8f0] bg-white">
-                          <th className="py-5 px-4 text-[12px] font-bold text-[#0f172a] min-w-[200px] sticky left-0 bg-white z-10">
+                        <tr className="border-b border-slate-200 bg-white">
+                          <th className="py-4 px-4 text-xs font-medium text-slate-500 min-w-[200px] sticky left-0 bg-white z-10">
                             Mặt hàng
                           </th>
-                          <th className="py-5 px-3 text-center text-[12px] font-bold text-[#64748b] whitespace-nowrap">
+                          <th className="py-4 px-3 text-center text-xs font-medium text-slate-500 whitespace-nowrap">
                             SL
                           </th>
-                          <th className="py-5 px-4 text-right text-[12px] font-bold text-[#0f172a] bg-[#fafafc] border-x border-[#e2e8f0] min-w-[150px] whitespace-nowrap">
-                            Dự toán PR
+                          <th className="py-4 px-4 text-right text-xs font-medium text-slate-600 bg-slate-50/70 border-x border-slate-200 min-w-[150px] whitespace-nowrap">
+                            Dự toán
                           </th>
                           {matrixQuotes.map((q) => (
                             <th
                               key={q.maBaoGia}
-                              className={`py-3.5 px-4 text-right min-w-[200px] ${
+                              className={`py-3 px-4 text-right min-w-[200px] ${
                                 q.duocLuaChon
-                                  ? 'bg-[#f5f5ff] border-x border-[#d9dcf5]'
+                                  ? 'bg-indigo-50/30 border-x border-indigo-200/80'
                                   : 'bg-white'
                               }`}
                             >
                               <div
-                                className={`text-[12px] leading-[16px] truncate max-w-[240px] ml-auto ${
-                                  q.duocLuaChon ? 'font-bold text-[#4f46e5]' : 'font-semibold text-[#0f172a]'
+                                className={`text-xs leading-4 truncate max-w-[240px] ml-auto font-semibold ${
+                                  q.duocLuaChon ? 'text-indigo-600' : 'text-slate-900'
                                 }`}
                                 title={q.nhaCungCap?.tenNhaCungCap}
                               >
                                 {q.nhaCungCap?.tenNhaCungCap}
                               </div>
                               <div
-                                className={`text-[11px] leading-[16px] tabular-nums ${
-                                  q.duocLuaChon ? 'font-semibold text-[#4f46e5]' : 'font-medium text-[#94a3b8]'
+                                className={`text-xs leading-4 tabular-nums font-normal mt-0.5 ${
+                                  q.duocLuaChon ? 'text-indigo-600' : 'text-slate-500'
                                 }`}
                               >
                                 BG-{String(q.maBaoGia).padStart(4, '0')}
@@ -557,7 +566,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                         </tr>
                       </thead>
 
-                      <tbody className="divide-y divide-[#f1f5f9]">
+                      <tbody className="divide-y divide-slate-100">
                         {currentPR?.chiTietList?.map((prItem, idx) => {
                           const rowPrices = matrixQuotes.map((q) => {
                             const quoteItem = q.chiTietList?.find(
@@ -569,18 +578,18 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                           const minUnitPrice = validPrices.length > 0 ? Math.min(...validPrices) : 0;
 
                           return (
-                            <tr key={idx} className="group">
-                              <td className="py-4 px-4 text-[14px] leading-[20px] font-medium text-[#0f172a] sticky left-0 bg-white z-10">
+                            <tr key={idx} className="group hover:bg-slate-50/50 transition-colors duration-150">
+                              <td className="py-4 px-4 text-sm leading-5 font-medium text-slate-900 sticky left-0 bg-white group-hover:bg-slate-50/50 z-10">
                                 {prItem.sanPham.tenSanPham}
                               </td>
-                              <td className="py-4 px-3 text-center text-[14px] leading-[20px] font-semibold tabular-nums text-[#0f172a]">
+                              <td className="py-4 px-3 text-center text-sm leading-5 font-medium tabular-nums text-slate-900">
                                 {prItem.soLuong}
                               </td>
-                              <td className="py-4 px-4 text-right tabular-nums bg-[#fafafc] border-x border-[#e2e8f0]">
-                                <div className="text-[14px] leading-[20px] font-semibold text-[#0f172a]">
+                              <td className="py-4 px-4 text-right tabular-nums bg-slate-50/70 border-x border-slate-200">
+                                <div className="text-sm leading-5 font-medium text-slate-900">
                                   {formatCurrency(prItem.donGiaDuKien)}
                                 </div>
-                                <div className="text-[12px] leading-[16px] text-[#64748b] mt-0.5">
+                                <div className="text-xs leading-4 text-slate-500 mt-0.5">
                                   = {formatCurrency((prItem.donGiaDuKien || 0) * prItem.soLuong)}
                                 </div>
                               </td>
@@ -593,21 +602,26 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                                     key={q.maBaoGia}
                                     className={`py-4 px-4 text-right tabular-nums ${
                                       q.duocLuaChon
-                                        ? 'bg-[#f5f5ff] border-x border-[#d9dcf5]'
-                                        : 'bg-white'
+                                        ? 'bg-indigo-50/30 border-x border-indigo-200/80'
+                                        : 'bg-white group-hover:bg-slate-50/50'
                                     }`}
                                   >
-                                    <div className="flex items-center justify-end gap-1.5">
+                                    <div className="inline-flex items-center justify-end gap-2">
                                       {isBestCell && (
-                                        <span className="px-[7px] py-[2px] rounded-[4px] bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0] text-[11px] leading-[16px] font-semibold">
-                                          ★ Tốt nhất
-                                        </span>
+                                        <span
+                                          className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"
+                                          title="Đơn giá thấp nhất"
+                                        />
                                       )}
-                                      <span className="text-[14px] leading-[20px] font-bold text-[#0f172a]">
+                                      <span
+                                        className={`text-sm leading-5 font-semibold ${
+                                          isBestCell ? 'text-emerald-700' : 'text-slate-900'
+                                        }`}
+                                      >
                                         {formatCurrency(unitPrice)}
                                       </span>
                                     </div>
-                                    <div className="text-[12px] leading-[16px] text-[#64748b] mt-0.5">
+                                    <div className="text-xs leading-4 text-slate-500 mt-0.5">
                                       = {formatCurrency(unitPrice * prItem.soLuong)}
                                     </div>
                                   </td>
@@ -618,21 +632,21 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                         })}
                       </tbody>
 
-                      <tfoot className="border-t border-[#e2e8f0] bg-white">
+                      <tfoot className="border-t border-slate-200 bg-white">
                         <tr>
-                          <td colSpan={2} className="py-4 px-4 text-right text-[14px] font-bold text-[#0f172a] sticky left-0 bg-white z-10">
-                            Tổng cộng:
+                          <td colSpan={2} className="py-4 px-4 text-right text-sm font-semibold text-slate-900 sticky left-0 bg-white z-10">
+                            Tổng cộng
                           </td>
-                          <td className="py-4 px-4 text-right tabular-nums text-[14px] font-bold text-[#0f172a] bg-[#fafafc] border-x border-[#e2e8f0]">
+                          <td className="py-4 px-4 text-right tabular-nums text-sm font-semibold text-slate-900 bg-slate-50/70 border-x border-slate-200">
                             {formatCurrency(currentPR?.tongTienDuKien)}
                           </td>
                           {matrixQuotes.map(q => (
                             <td
                               key={q.maBaoGia}
-                              className={`py-4 px-4 text-right tabular-nums text-[14px] font-bold text-[#0f172a] ${
+                              className={`py-4 px-4 text-right tabular-nums text-sm font-semibold ${
                                 q.duocLuaChon
-                                  ? 'bg-[#f5f5ff] border-x border-[#d9dcf5]'
-                                  : 'bg-white'
+                                  ? 'bg-indigo-50/30 border-x border-indigo-200/80 text-indigo-700'
+                                  : 'bg-white text-slate-900'
                               }`}
                             >
                               {formatCurrency(q.tongTienBaoGia)}
@@ -650,27 +664,27 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
       )}
 
       {confirmQuote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-[#e2e8f0]">
-            <h3 className="text-[17px] font-bold text-[#0f172a]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-[0_8px_24px_rgba(0,0,0,0.06)] border border-slate-200">
+            <h3 className="text-base font-semibold text-slate-900">
               Xác nhận chọn nhà cung cấp
             </h3>
-            <p className="mt-2 text-[14px] text-[#475569] leading-relaxed">
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
               Bạn có chắc chắn muốn chọn nhà cung cấp{' '}
-              <span className="font-semibold text-[#0f172a]">
+              <span className="font-semibold text-slate-900">
                 {confirmQuote.nhaCungCap?.tenNhaCungCap}
               </span>{' '}
               với tổng giá báo{' '}
-              <span className="font-semibold text-[#4f46e5]">
+              <span className="font-semibold text-indigo-600 tabular-nums">
                 {formatCurrency(confirmQuote.tongTienBaoGia)}
               </span>{' '}
               không?
             </p>
-            <div className="mt-5 flex items-center justify-end gap-2.5">
+            <div className="mt-5 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmQuote(null)}
-                className="px-4 py-2 rounded-lg border border-[#e2e8f0] text-[13px] font-medium text-[#475569] hover:bg-[#f8fafc] cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
               >
                 Hủy
               </button>
@@ -681,7 +695,7 @@ export const QuoteComparisonPage: React.FC<QuoteComparisonPageProps> = ({ onBrea
                   setConfirmQuote(null);
                   handleChooseSupplier(id);
                 }}
-                className="px-4 py-2 rounded-lg bg-[#4f46e5] text-[13px] font-semibold text-white hover:bg-[#4338ca] cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30"
               >
                 Xác nhận chọn
               </button>
