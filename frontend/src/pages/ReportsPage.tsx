@@ -1211,10 +1211,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onBreadcrumbChange }) 
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <h3 className="font-semibold text-sm sm:text-base text-slate-900">Nhà cung cấp nhận thầu hàng đầu</h3>
-              <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs px-2.5 py-0.5 rounded-full font-medium self-start sm:self-auto sm:whitespace-nowrap max-w-full">
-                <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span>{activeSuppliersCount} Nhà cung cấp có Đơn hàng ký kết</span>
-              </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Bảng xếp hạng giá trị giải ngân theo đối tác cung ứng PO
