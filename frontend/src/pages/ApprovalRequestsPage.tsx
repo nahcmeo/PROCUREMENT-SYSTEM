@@ -941,9 +941,10 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                 <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md whitespace-nowrap tabular-nums">
                   {formatCode(selectedPR)}
                 </span>
-                <span className="text-xs font-medium text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/70 whitespace-nowrap">
-                  Chờ duyệt
-                </span>
+                <StatusBadge
+                  status={selectedPR.trangThai}
+                  labelOverride="Chờ duyệt"
+                />
               </div>
               <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 mt-2 tracking-tight text-balance">
                 {selectedPR.tieuDe || 'Chưa có tiêu đề'}
@@ -965,12 +966,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
             <div className="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-lg p-4 flex items-start gap-3 shadow-2xs">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-sm text-slate-900 flex-1">
-                <p className="font-semibold text-balance">Phiếu vượt hạn mức phê duyệt của bạn ({formatMoney(approverLimit)})</p>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  {!isDirector && !isAdmin
-                    ? `Tổng dự kiến là ${formatMoney(selectedPR.tongTienDuKien)}. Bạn chỉ có quyền duyệt cấp 1 và chuyển lên Ban Giám Đốc phê duyệt quyết định cuối cùng.`
-                    : `Tổng dự kiến là ${formatMoney(selectedPR.tongTienDuKien)}. Bạn không thể phê duyệt phiếu vượt quá hạn mức cho phép.`}
-                </p>
+                <p className="font-semibold text-balance">Phiếu vượt hạn mức phê duyệt của bạn</p>
               </div>
             </div>
           ) : (
@@ -1159,9 +1155,6 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
                 <h3 className="text-base font-semibold text-slate-900">
                   {confirmModal.type === 'PHE_DUYET' ? 'Xác nhận phê duyệt' : 'Xác nhận từ chối'}
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Phiếu {formatCode(selectedPR)}
-                </p>
               </div>
             </div>
 
@@ -1193,7 +1186,7 @@ export const ApprovalRequestsPage: React.FC<ApprovalRequestsPageProps> = ({ onBr
               >
                 {submitting && <RotateCcw className="w-4 h-4 animate-spin" />}
                 <span>
-                  {confirmModal.type === 'PHE_DUYET' ? 'Đồng ý phê duyệt' : 'Đồng ý từ chối'}
+                  {confirmModal.type === 'PHE_DUYET' ? 'Đồng ý' : 'Từ chối'}
                 </span>
               </button>
             </div>
