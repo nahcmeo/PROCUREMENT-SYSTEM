@@ -603,21 +603,10 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                     {(selectedOrder.trangThai === 'DA_GUI_NCC' || selectedOrder.trangThai === 'DANG_GIAO_HANG') && (
                       <option value="DANG_GIAO_HANG">Đang giao hàng</option>
                     )}
-                    <option value="DA_NHAN_DU">Đã nhận đủ (Nghiệm thu hoàn tất)</option>
+                    <option value="DA_NHAN_DU">Đã nhận đủ</option>
                     <option value="DA_HUY">Đã hủy</option>
                   </select>
                 </div>
-
-                {selectedOrder.trangThai !== 'DA_NHAN_DU' && selectedOrder.trangThai !== 'DA_HUY' && (
-                  <button
-                    type="button"
-                    onClick={handleFillAllReceived}
-                    className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold transition cursor-pointer self-start sm:self-auto flex items-center gap-1.5"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Nghiệm thu nhận đủ 100%</span>
-                  </button>
-                )}
               </div>
 
               <div className="border border-slate-200 rounded-xl overflow-hidden mt-4">
@@ -652,15 +641,15 @@ export const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({ onBreadc
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {isFull ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-semibold bg-emerald-50 text-emerald-700">
+                              <span className="text-xs font-medium text-emerald-700">
                                 Đủ hàng
                               </span>
                             ) : isPartial ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-semibold bg-amber-50 text-amber-700">
+                              <span className="text-xs font-medium text-amber-700">
                                 Giao 1 phần
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-2xs font-medium bg-slate-100 text-slate-500">
+                              <span className="text-xs font-medium text-slate-500">
                                 Chưa nhận
                               </span>
                             )}
